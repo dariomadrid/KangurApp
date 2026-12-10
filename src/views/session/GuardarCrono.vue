@@ -408,9 +408,16 @@ const guardarSessio = async () => {
 }
 
 .action-buttons {
+  display: flex;
+  gap: 12px;
   width: 100%;
   max-width: 500px;
   margin-top: 20px;
+}
+
+.action-buttons ion-button {
+  flex: 1;
+  margin: 0;
 }
 
 .negreta {

@@ -5,8 +5,6 @@ import FirebaseCore // Importante para la configuración manual
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
-    var window: UIWindow?
-
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         let options = FirebaseOptions(googleAppID: "1:600666214184:ios:39f802a6be99af5c4d0a1d", gcmSenderID: "600666214184")
         options.apiKey = "AIzaSyDeHpLU-z_6zo3uhrj0dVm8lth78qFKIbU"

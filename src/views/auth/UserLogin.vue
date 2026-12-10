@@ -11,9 +11,9 @@
 
           <div class="input-group">                  
             <IonLabel position="stacked" class="input-label">Correu electrònic</IonLabel>            
-            <IonInput v-model="email" type="email" placeholder="usuari@exemple.com" fill="outline" class="input-box ion-margin-top ion-margin-bottom"/>        
+            <IonInput v-model="email" type="email" placeholder="usuari@exemple.com" fill="outline" class="input-box ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>        
             <IonLabel position="stacked" class="input-label">Contrasenya</IonLabel>
-            <IonInput v-model="password" type="password" placeholder="Contrasenya" fill="outline" class="input-box  ion-margin-top ion-margin-bottom"/>
+            <IonInput v-model="password" type="password" placeholder="Contrasenya" fill="outline" class="input-box  ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>
           </div>
           <br>
           <IonButton expand="block" size="large" fill="solid" color="primary" @click="Login">

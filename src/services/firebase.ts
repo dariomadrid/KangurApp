@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { initializeFirestore, persistentLocalCache } from 'firebase/firestore';
-import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDzJbraExkbTMjfc28Ivn2RKnaIkmLSQUI",
@@ -17,4 +17,7 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache()
 })
 
-export const auth = getAuth(app);
+// initializeAuth without popupRedirectResolver avoids the hidden auth iframe that hangs in Capacitor WebViews
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence]
+});

@@ -8,7 +8,7 @@
 
     <div class="centered-wrapper">
       <div class="centered-content">
-        <IonButton fill="outline" size="large" expand="block" @click="iniciar" class="big-button green-button">
+        <IonButton fill="outline" size="large" expand="block" @click="iniciar" :disabled="cangurs.length === 0" class="big-button green-button">
           <div class="button-content">
             <div class="button-icon">
               <img src="/src/assets/kangur_new_petit.png" />
@@ -48,13 +48,45 @@
 
 
 <script setup lang="ts">
-import { IonButton, IonIcon, IonFooter, IonToolbar, IonLabel, IonCol, IonRow, IonGrid} from '@ionic/vue'
+import { ref } from 'vue'
+import { IonButton, IonIcon, IonFooter, IonToolbar, IonLabel, IonCol, IonRow, IonGrid, onIonViewWillEnter } from '@ionic/vue'
 import AppLayout from '@/components/AppLayout.vue'
 import { businessOutline, documentTextOutline, menuOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
+import { db, auth } from '@/services/firebase'
+import { collection, getDocs } from 'firebase/firestore'
 
 
 const router = useRouter()
+const cangurs = ref<{ id: string; name: string }[]>([])
+
+const loadCangursFromCache = (): { id: string; name: string }[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('localCangurs') || '[]')
+    return Array.isArray(parsed) ? parsed.filter((c: any) => !c.eliminado && (c.name || c.nom)) : []
+  } catch {
+    return []
+  }
+}
+
+const loadCangurs = async () => {
+  const user = auth.currentUser
+  if (!user) {
+    cangurs.value = loadCangursFromCache()
+    return
+  }
+  try {
+    const snapshot = await getDocs(collection(db, 'users', user.uid, 'cangurs'))
+    cangurs.value = snapshot.docs
+      .filter(d => !d.data().eliminado && d.data().name)
+      .map(d => ({ id: d.id, name: d.data().name }))
+  } catch (e) {
+    console.warn('Error loading cangurs, fallback cache:', e)
+    cangurs.value = loadCangursFromCache()
+  }
+}
+
+onIonViewWillEnter(loadCangurs)
 
 const iniciar = () => {
 router.push('/cronometre')

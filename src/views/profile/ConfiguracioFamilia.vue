@@ -35,23 +35,19 @@
             <IonCol size="12">
               <IonLabel position="stacked" class="input-label">Nom del nadó</IonLabel>
               <IonInput v-model="nadoName" placeholder="Nom" fill="outline"
-                class="input-box ion-margin-top ion-margin-bottom" />
+                class="ion-margin-top ion-margin-bottom" />
             </IonCol>
           </IonRow>
           <IonRow class="ion-justify-content-center">
-            <IonCol size="12">
-              <div class="datetime-wheel-container" @click="openGestationPicker">
-                <div class="wheel-display">
-                  <div class="wheel-value">
-                    <div class="wheel-label">Setmanes</div>
-                    <div class="wheel-number">{{ setmanesName }}</div>
-                  </div>
-                  <div class="wheel-value">
-                    <div class="wheel-label">Dies</div>
-                    <div class="wheel-number">{{ diesName }}</div>
-                  </div>
-                </div>
-              </div>
+            <IonCol size="6">
+              <IonLabel position="stacked" class="input-label">Setmanes</IonLabel>
+              <IonInput :value="setmanesName" readonly placeholder="Setmanes" fill="outline"
+                class="ion-margin-top ion-margin-bottom" @click="openGestationPicker" />
+            </IonCol>
+            <IonCol size="6">
+              <IonLabel position="stacked" class="input-label">Dies</IonLabel>
+              <IonInput :value="diesName" readonly placeholder="Dies" fill="outline"
+                class="ion-margin-top ion-margin-bottom" @click="openGestationPicker" />
             </IonCol>
           </IonRow>
         </IonGrid>
@@ -123,7 +119,7 @@
               <IonGrid class="ion-margin-top">
                 <IonRow>
                   <IonCol size="5">
-                    <IonInput v-model="nouCangur" placeholder="Afegeix un cangur" />
+                    <IonInput v-model="nouCangur" placeholder="Afegeix un cangur" fill="outline" />
                   </IonCol>
                   <IonCol size="5">
                     <IonSelect v-model="nouParentesc" placeholder="Parentesc" interface="alert" required>
@@ -550,43 +546,5 @@ const desar = async () => {
 
 .modal-buttons-compact IonButton {
   flex: 1;
-}
-
-.datetime-wheel-container {
-  background: #f4f4f4;
-  border-radius: 12px;
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-  padding: 20px;
-}
-
-.wheel-display {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  text-align: center;
-}
-
-.wheel-value {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.wheel-label {
-  font-size: 11px;
-  color: #888;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.wheel-number {
-  font-size: 28px;
-  font-weight: bold;
-  color: #333;
 }
 </style>

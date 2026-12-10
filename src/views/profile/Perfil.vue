@@ -13,7 +13,7 @@
         <IonGrid class="ion-margin-bottom">
           <IonRow>
               <IonCol>
-                  <IonButton color="dark" expand="block" fill="outline" class="confButton" @click="router.push('/config-familia')">
+                  <IonButton expand="block" fill="outline" class="confButton" @click="router.push('/config-familia')">
                   Configuració de la família
                   <IonIcon slot="end" :icon="peopleOutline"></IonIcon>
                   </IonButton>
@@ -25,6 +25,18 @@
               Panell d'administració
               <IonIcon slot="end" :icon="shieldOutline"></IonIcon>
               </IonButton>
+            </IonCol>
+          </IonRow>
+        </IonGrid>
+
+        <IonGrid class="ion-margin-bottom">
+          <IonRow>
+            <IonCol>
+              <IonSegment :value="themePreference" @ionChange="onThemeChange($event)">
+                <IonSegmentButton value="system">Automàtic</IonSegmentButton>
+                <IonSegmentButton value="light">Clar</IonSegmentButton>
+                <IonSegmentButton value="dark">Fosc</IonSegmentButton>
+              </IonSegment>
             </IonCol>
           </IonRow>
         </IonGrid>
@@ -190,11 +202,39 @@
             @didDismiss="showSuccessToast = false" 
           />
 
+          <IonButton expand="block" fill="clear" color="danger" class="deleteAccountButton" @click="showDeleteAccountAlert = true">
+            Eliminar el meu compte
+          </IonButton>
+          <p class="ion-text-center privacy-link">
+            <a href="/privacy.html" target="_blank" rel="noopener">Política de privacitat</a>
+          </p>
+
+          <IonAlert
+            :is-open="showDeleteAccountAlert"
+            header="Eliminar el compte"
+            message="El teu compte es tancarà i les teves dades quedaran amagades. Es eliminaran definitivament després de 30 dies. Estàs segur que vols continuar?"
+            :buttons="[
+              {
+                text: 'Cancel·lar',
+                role: 'cancel'
+              },
+              {
+                text: 'Sí, eliminar el compte',
+                role: 'destructive',
+                handler: confirmDeleteAccount
+              }
+            ]"
+            @didDismiss="showDeleteAccountAlert = false"
+          />
+
+          <IonLoading :is-open="deletingAccount" message="Eliminant el compte..." />
+
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { IonButton, IonLoading, IonGrid, IonCol, IonRow, IonIcon, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonAlert, IonToast, IonModal, IonContent, onIonViewDidEnter, IonList, IonItem, IonLabel, IonRefresher, IonRefresherContent } from '@ionic/vue'
+import { IonButton, IonLoading, IonGrid, IonCol, IonRow, IonIcon, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonAlert, IonToast, IonModal, IonContent, onIonViewDidEnter, IonList, IonItem, IonLabel, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton } from '@ionic/vue'
+import { getThemePreference, setThemePreference, type ThemePreference } from '@/services/theme.service'
 import { chevronBack, folderOpen, barChartOutline, listOutline, arrowForwardOutline, logOutOutline, chevronForward, peopleOutline, shieldOutline, trashOutline } from 'ionicons/icons'
 import AppLayout from '@/components/AppLayout.vue'
 import barChart from '@/views/charts/GrafBarres.vue'
@@ -204,6 +244,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { auth, db } from '@/services/firebase'
 import { signOut, onAuthStateChanged } from 'firebase/auth'
+import { getFunctions, httpsCallable } from 'firebase/functions'
 import { collection, getDocs } from 'firebase/firestore'
 import adminService from '@/services/admin.service'
 
@@ -211,6 +252,8 @@ const router = useRouter()
 const loadingCharts = ref(false)
 const mode = ref<'grafic' | 'llista'>('grafic')
 const showLogoutAlert = ref(false)
+const showDeleteAccountAlert = ref(false)
+const deletingAccount = ref(false)
 const showDeleteSessionAlert = ref(false)
 const pendingDeleteSessionId = ref<string | null>(null)
 const showErrorToast = ref(false)
@@ -232,6 +275,23 @@ async function confirmLogout() {
 
 function logout() {
   showLogoutAlert.value = true
+}
+
+async function confirmDeleteAccount() {
+  deletingAccount.value = true
+  try {
+    await httpsCallable(getFunctions(), 'requestAccountDeletion')({})
+    await signOut(auth).catch(() => {})
+    superAdmin.value = false
+    localStorage.clear()
+    router.push('/initialPage')
+  } catch (error) {
+    console.error('Error eliminant el compte:', error)
+    errorMessage.value = "No s'ha pogut eliminar el compte. Torna-ho a provar."
+    showErrorToast.value = true
+  } finally {
+    deletingAccount.value = false
+  }
 }
 
 function promptDeleteSession(sessionId: string) {
@@ -295,6 +355,13 @@ function obtenirDiaSetmanaCat(dataStr: string) {
 }
 
 import { formatSecondsToReadable } from '@/utils/time'
+
+const themePreference = ref<ThemePreference>(getThemePreference())
+const onThemeChange = (event: CustomEvent) => {
+  const value = event.detail.value as ThemePreference
+  themePreference.value = value
+  setThemePreference(value)
+}
 
 function formatSessioDate(dataStr: string, horaStr: string) {
   const date = new Date(`${dataStr}T${horaStr}`)

@@ -1,5 +1,5 @@
 import { auth, db } from './firebase'
-import { collection, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore'
+import { collection, getDocs, doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore'
 import authService from './auth.service'
 
 /**
@@ -18,6 +18,7 @@ async function getAllUsersBasicData() {
         email: userData.email,
         rol: userData.rol || 'usuari',
         createdAt: userData.createdAt,
+        updatedAt: userData.updatedAt,
         eliminado: !!userData.eliminado
       }
     })
@@ -115,7 +116,7 @@ async function deleteSession(userId: string, sessionId: string) {
 async function updateUserRol(userId: string, rol: string) {
   try {
     const userRef = doc(db, 'users', userId)
-    await updateDoc(userRef, { rol: rol })
+    await updateDoc(userRef, { rol: rol, updatedAt: serverTimestamp() })
     return { success: true }
   } catch (error) {
     console.error('Error canviant l\'estat d\'admin:', error)

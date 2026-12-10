@@ -67,6 +67,7 @@ http://ionicframework.com/docs/theming/ */
   /* border: 2px solid var(--ion-color-primary); */
 
   --background: #ffffff;
+  --color: #000000;
   --border-color: var(--ion-color-primary);
   --border-width: 1px;
 }
@@ -202,8 +203,7 @@ ion-content {
 }
 
 .green-button {
-  --background: #e6f3f2;
-  --color: #4b9b90;
+  --color: var(--ion-color-primary);
   --border-color: var(--ion-color-primary);
 }
 

@@ -67,3 +67,64 @@ export const retryDeleteUserAuth = functions.https.onCall(async (data: { uid?: s
     throw new functions.https.HttpsError('internal', error.message);
   }
 });
+
+const RETENTION_DAYS = 30;
+
+/**
+ * Esborrat lògic iniciat per l'usuari: marca el compte com a eliminat i bloqueja l'accés.
+ * Les dades es purguen definitivament per `purgeDeletedAccounts` després de RETENTION_DAYS dies.
+ */
+export const requestAccountDeletion = functions.https.onCall(async (_data: unknown, context: functions.https.CallableContext) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', "Has d'estar autenticat");
+  }
+
+  const uid = context.auth.uid;
+  const purgeAt = admin.firestore.Timestamp.fromMillis(Date.now() + RETENTION_DAYS * 24 * 60 * 60 * 1000);
+
+  await admin.firestore().doc(`users/${uid}`).set(
+    {
+      eliminado: true,
+      deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+      purgeAt
+    },
+    { merge: true }
+  );
+
+  try {
+    await admin.auth().deleteUser(uid);
+  } catch (error: any) {
+    if (error.code !== 'auth/user-not-found') {
+      throw new functions.https.HttpsError('internal', error.message);
+    }
+  }
+
+  return { success: true };
+});
+
+/**
+ * Purga diària: esborra definitivament les dades dels comptes marcats com a eliminats
+ * fa més de RETENTION_DAYS dies (document de l'usuari i totes les subcol·leccions).
+ */
+export const purgeDeletedAccounts = functions.pubsub.schedule('every 24 hours').onRun(async () => {
+  const snapshot = await admin.firestore()
+    .collection('users')
+    .where('purgeAt', '<=', admin.firestore.Timestamp.now())
+    .get();
+
+  for (const doc of snapshot.docs) {
+    try {
+      await admin.firestore().recursiveDelete(doc.ref);
+      try {
+        await admin.auth().deleteUser(doc.id);
+      } catch (error: any) {
+        if (error.code !== 'auth/user-not-found') throw error;
+      }
+      console.log(`🧹 Dades de l'usuari ${doc.id} purgades definitivament`);
+    } catch (error) {
+      console.error(`❌ Error purgant l'usuari ${doc.id}:`, error);
+    }
+  }
+
+  return null;
+});

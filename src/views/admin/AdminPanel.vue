@@ -38,64 +38,58 @@
       <IonGrid class="ion-margin-top">
         <IonRow v-if="filteredUsers.length" class="ion-justify-content-center">
           <IonCol size="12" size-xl="10">
-            <IonCard v-for="user in filteredUsers" :key="user.uid" class="user-main-card">
-              <IonCardContent>
-                <IonRow class="ion-align-items-center">
-                  <IonCol size="12" size-md="5">
-                    <div class="user-info-flex">
-                      <IonAvatar class="user-avatar">
-                        <img src="/src/assets/kangur_new_petit.png" />
-                      </IonAvatar>
-                      <div class="user-details">
-                        <div class="user-name">{{ user.name }}</div>
-                        <div class="user-email-sub">{{ user.email }}</div>
-                        <div class="user-date">Creat: {{ formatDate(user.createdAt) }}</div>
-                        <div class="user-role" v-if="currentRole === 'gestor'" style="margin-top: 4px; font-size: 0.9em; color: #666;">Rol: <strong>{{ user.rol }}</strong></div>
-                      </div>
-                    </div>
-                  </IonCol>
-                  <IonCol
-                    size="12"
-                    :size-md="currentRole === 'admin' ? '3' : '7'"
-                    :class="['stats-col', { 'stats-col-manager': currentRole !== 'admin' }]"
+            <div class="user-list">
+              <div v-for="user in filteredUsers" :key="user.uid" class="user-row">
+                <IonAvatar class="user-avatar">
+                  <img src="/src/assets/kangur_new_petit.png" />
+                </IonAvatar>
+                <div class="user-main" @click="openUserDetail(user.uid)">
+                  <div class="user-name">{{ user.name }}</div>
+                  <div class="user-email-sub">{{ user.email }}</div>
+                </div>
+                <div class="user-stats">
+                  <template v-if="user.detailsLoaded">
+                    <span>Nadons: <strong>{{ user.nadons.length }}</strong></span>
+                    <span>Sessions: <strong>{{ user.cronometres.length }}</strong></span>
+                    <span v-if="currentRole === 'gestor'">Rol: <strong>{{ user.rol }}</strong></span>
+                  </template>
+                  <span v-else class="stat-loader">
+                    <IonSpinner name="crescent" color="medium" />
+                    Carregant resum...
+                  </span>
+                </div>
+                <!-- Admin actions: only visible for admin -->
+                <IonSelect
+                  v-if="currentRole === 'admin'"
+                  class="role-select"
+                  aria-label="Rol d'usuari"
+                  interface="popover"
+                  :value="user.rol"
+                  @ionChange="(event) => onRoleChange(user.uid, event.detail.value)"
+                >
+                  <IonSelectOption value="usuari">Usuari</IonSelectOption>
+                  <IonSelectOption value="admin">Admin</IonSelectOption>
+                  <IonSelectOption value="gestor">Gestor</IonSelectOption>
+                </IonSelect>
+                <div class="user-actions">
+                  <IonSpinner v-if="isSavingAdminId === user.uid" name="dots" color="primary"></IonSpinner>
+                  <IonButton fill="clear" size="small" aria-label="Detalls de l'usuari" @click="openUserDetail(user.uid)">
+                    <IonIcon slot="icon-only" :icon="informationCircleOutline" />
+                  </IonButton>
+                  <IonButton
+                    v-if="currentRole === 'admin'"
+                    fill="clear"
+                    color="danger"
+                    size="small"
+                    aria-label="Eliminar usuari"
+                    :disabled="isSavingAdminId === user.uid"
+                    @click="confirmDeleteUser(user.uid, user.name)"
                   >
-                    <template v-if="user.detailsLoaded">
-                      <div class="stat-item">Nadons: <strong>{{ user.nadons.length }}</strong></div>
-                      <div class="stat-item">Sessions: <strong>{{ user.cronometres.length }}</strong></div>
-                      <div v-if="user.cangurs.length" class="stat-item cangurs-list">
-                        Cangurs: <span>{{ getCangursList(user.cangurs) }}</span>
-                      </div>
-                    </template>
-                    <div v-else class="stat-loader">
-                      <IonSpinner name="crescent" color="medium" />
-                      <span>Carregant resum...</span>
-                    </div>
-                  </IonCol>
-                  <!-- Admin actions column: only visible for admin -->
-                  <IonCol v-if="currentRole === 'admin'" size="12" size-md="4" class="admin-actions">
-                    <IonItem lines="none" class="admin-toggle-item">
-                      <IonLabel>Rol del usuari</IonLabel>
-                      <IonSelect placeholder="Selecciona rol" :value="user.rol"
-                        @ionChange="(event) => onRoleChange(user.uid, event.detail.value)">
-                        <IonSelectOption value="usuari">Usuari</IonSelectOption>
-                        <IonSelectOption value="admin">Admin</IonSelectOption>
-                        <IonSelectOption value="gestor">Gestor</IonSelectOption>
-                      </IonSelect>
-                    </IonItem>
-                    <IonSpinner v-if="isSavingAdminId === user.uid" name="dots" color="primary"></IonSpinner>
-                    <IonButton
-                      fill="clear"
-                      color="danger"
-                      :disabled="isSavingAdminId === user.uid"
-                      @click="confirmDeleteUser(user.uid, user.name)"
-                      size="small"
-                    >
-                      <IonIcon :icon="trashOutline" />
-                    </IonButton>
-                  </IonCol>
-                </IonRow>
-              </IonCardContent>
-            </IonCard>
+                    <IonIcon slot="icon-only" :icon="trashOutline" />
+                  </IonButton>
+                </div>
+              </div>
+            </div>
           </IonCol>
         </IonRow>
         <IonRow v-else>
@@ -243,6 +237,78 @@
       </IonContent>
     </IonModal>
 
+    <IonModal :is-open="!!selectedUser" @didDismiss="selectedUserId = ''">
+      <IonHeader>
+        <IonToolbar color="primary">
+          <IonTitle>Detalls de l'usuari</IonTitle>
+          <IonButtons slot="end">
+            <IonButton @click="selectedUserId = ''">Tanca</IonButton>
+          </IonButtons>
+        </IonToolbar>
+      </IonHeader>
+      <IonContent>
+        <div v-if="selectedUser" class="detail-header">
+          <IonAvatar class="detail-avatar">
+            <img src="/src/assets/kangur_new_petit.png" />
+          </IonAvatar>
+          <div class="detail-title">
+            <div class="detail-name">{{ selectedUser.name }}</div>
+            <div class="detail-email">{{ selectedUser.email }}</div>
+          </div>
+        </div>
+
+        <IonList v-if="selectedUser" lines="full" class="detail-list">
+          <IonItem>
+            <IonLabel>Rol d'usuari</IonLabel>
+            <IonBadge slot="end" color="primary">{{ selectedUser.rol }}</IonBadge>
+          </IonItem>
+          <IonItem>
+            <IonLabel>Creat</IonLabel>
+            <IonNote slot="end">{{ formatDate(selectedUser.createdAt) }}</IonNote>
+          </IonItem>
+          <IonItem>
+            <IonLabel>Actualitzat</IonLabel>
+            <IonNote slot="end">{{ formatDate(selectedUser.updatedAt) }}</IonNote>
+          </IonItem>
+
+          <template v-if="selectedUser.detailsLoaded">
+            <IonItem>
+              <IonLabel>Sessions</IonLabel>
+              <IonNote slot="end">{{ selectedUser.cronometres.length }}</IonNote>
+            </IonItem>
+            <IonItem>
+              <IonLabel>Temps total</IonLabel>
+              <IonNote slot="end">{{ formatSecondsToMMSS(selectedUserTotalSeconds) }}</IonNote>
+            </IonItem>
+            <IonItem>
+              <IonLabel>Última sessió</IonLabel>
+              <IonNote slot="end">{{ formatDate(selectedUserLastSession) }}</IonNote>
+            </IonItem>
+            <IonItem>
+              <IonLabel class="ion-text-wrap">
+                <h3>Nadons ({{ selectedUser.nadons.length }})</h3>
+                <p>{{ selectedUser.nadons.length ? namesList(selectedUser.nadons) : '-' }}</p>
+              </IonLabel>
+            </IonItem>
+            <IonItem>
+              <IonLabel class="ion-text-wrap">
+                <h3>Cangurs ({{ selectedUser.cangurs.length }})</h3>
+                <p v-if="!selectedUser.cangurs.length">-</p>
+                <p v-for="c in selectedUser.cangurs" :key="c.id">
+                  {{ c.name || c.nom }}
+                  <IonBadge v-if="c.parentesc" color="medium" class="cangur-category">{{ c.parentesc }}</IonBadge>
+                </p>
+              </IonLabel>
+            </IonItem>
+          </template>
+          <IonItem v-else lines="none">
+            <IonSpinner name="crescent" color="medium" />
+            <IonLabel class="ion-margin-start" color="medium">Carregant resum...</IonLabel>
+          </IonItem>
+        </IonList>
+      </IonContent>
+    </IonModal>
+
     <IonModal :is-open="isModalOpen" @didDismiss="isModalOpen = false">
       <IonHeader>
         <IonToolbar color="primary">
@@ -284,10 +350,10 @@ import {
   IonButton, IonIcon, IonGrid, IonRow, IonCol, IonCard, IonCardContent,
   IonLabel, IonSegment, IonSegmentButton, IonLoading, IonText, IonAvatar,
   onIonViewDidEnter, IonSpinner, IonItem, IonInput, IonSelect, IonSelectOption,
-  IonBadge, IonModal, IonHeader, IonToolbar, IonTitle,
+  IonBadge, IonModal, IonHeader, IonToolbar, IonTitle, IonNote,
   IonButtons, IonContent, IonList, IonCheckbox, IonSearchbar, IonToast
 } from '@ionic/vue'
-import { downloadOutline, chevronForwardOutline, mailOutline, trashOutline } from 'ionicons/icons'
+import { downloadOutline, chevronForwardOutline, mailOutline, trashOutline, informationCircleOutline } from 'ionicons/icons'
 import AppLayout from '@/components/AppLayout.vue'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -338,6 +404,7 @@ interface User {
   email: string;
   rol: string;
   createdAt: any;
+  updatedAt?: any;
   cronometres: any[];
   nadons: any[];
   cangurs: any[];
@@ -346,6 +413,25 @@ interface User {
 }
 
 const allUsers = ref<User[]>([])
+const selectedUserId = ref('')
+const selectedUser = computed(() => allUsers.value.find(u => u.uid === selectedUserId.value) || null)
+
+const selectedUserTotalSeconds = computed(() =>
+  (selectedUser.value?.cronometres || []).reduce((sum: number, c: any) => sum + (Number(c.temps) || 0), 0)
+)
+
+const selectedUserLastSession = computed(() => {
+  const toMillis = (d: any) => (d?.toDate ? d.toDate().getTime() : d ? new Date(d).getTime() : 0)
+  const latest = (selectedUser.value?.cronometres || []).reduce((max: any, c: any) =>
+    toMillis(c.createdAt) > toMillis(max) ? c.createdAt : max, null)
+  return latest
+})
+
+const openUserDetail = (uid: string) => {
+  selectedUserId.value = uid
+}
+
+const namesList = (items: any[]) => items.map(i => i.name || i.nom).filter(Boolean).join(', ')
 const allCronometres = ref<any[]>([])
 const cronometresByUser = ref<any[]>([])
 
@@ -630,10 +716,6 @@ function formatDate(date: any) {
   })
 }
 
-function getCangursList(cangurs: any[]) {
-  return cangurs.map(c => c.name || c.nom).join(', ')
-}
-
 async function loadAdminData() {
   loadingUsers.value = true
   usersLoadError.value = ''
@@ -652,6 +734,7 @@ async function loadAdminData() {
       email: u.email,
       rol: u.rol || 'usuari',
       createdAt: u.createdAt,
+      updatedAt: u.updatedAt,
       cronometres: [],
       nadons: [],
       cangurs: [],
@@ -760,7 +843,10 @@ async function toggleAdmin(userId: string, newRole: string) {
   try {
     await adminService.updateUserRol(userId, newRole)
     const u = allUsers.value.find(u => u.uid === userId)
-    if (u) u.rol = newRole
+    if (u) {
+      u.rol = newRole
+      u.updatedAt = new Date()
+    }
   } finally {
     isSavingAdminId.value = ''
   }
@@ -794,21 +880,60 @@ onIonViewDidEnter(async () => {
 </script>
 
 <style scoped>
-.user-main-card {
+.user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin-bottom: 15px;
-  border-radius: 12px;
-  border-left: 5px solid #26a69a;
 }
 
-.user-info-flex {
-  display: flex;
+.user-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1.6fr) minmax(0, 2fr) auto auto;
+  grid-template-areas: "avatar main stats role actions";
   align-items: center;
-  gap: 15px;
+  column-gap: 12px;
+  padding: 6px 12px;
+  background: var(--ion-card-background, var(--ion-item-background, #fff));
+  border: 1px solid var(--ion-color-step-150, rgba(0, 0, 0, 0.12));
+  border-left: 4px solid #26a69a;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .user-avatar {
-  width: 50px;
-  height: 50px;
+  grid-area: avatar;
+  width: 36px;
+  height: 36px;
+}
+
+.user-main {
+  grid-area: main;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.user-stats {
+  grid-area: stats;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  font-size: 0.8rem;
+}
+
+.role-select {
+  grid-area: role;
+  min-height: 36px;
+  width: 130px;
+  font-size: 0.85rem;
+}
+
+.user-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
 }
 
 .mini-avatar {
@@ -818,31 +943,31 @@ onIonViewDidEnter(async () => {
 
 .user-name {
   font-weight: bold;
-  font-size: 1.1rem;
-  color: #333;
+  font-size: 0.95rem;
+  color: var(--ion-text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-email-sub {
-  font-size: 0.9rem;
-  color: #666;
+  font-size: 0.8rem;
+  color: var(--ion-color-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-date {
-  font-size: 0.75rem;
-  color: #999;
-}
-
-.stat-item {
-  font-size: 0.9rem;
-  margin: 4px 0;
+  font-size: 0.7rem;
+  color: var(--ion-color-medium);
 }
 
 .stat-loader {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.85rem;
-  color: #666;
+  color: var(--ion-color-medium);
 }
 
 .sessions-loading-text {
@@ -851,48 +976,44 @@ onIonViewDidEnter(async () => {
   color: #666;
 }
 
-.cangurs-list span {
-  font-style: italic;
-  color: #26a69a;
-}
-
-.admin-toggle-item{
-  width: 70%;
-}
-
-.stats-col {
-  text-align: left;
-}
-
-.stats-col-manager {
-  text-align: right;
-}
-
-.admin-actions {
+.detail-header {
   display: flex;
-  flex-direction: row;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 100px;
-  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
 }
 
-.admin-actions .ion-item {
-  width: auto;
-  max-width: 180px;
+.detail-avatar {
+  width: 48px;
+  height: 48px;
 }
 
-.admin-actions .ion-button,
-.admin-actions ion-select {
-  min-width: 120px;
+.detail-name {
+  font-weight: bold;
+  font-size: 1.1rem;
+  color: var(--ion-text-color);
+}
+
+.detail-email {
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+  word-break: break-all;
+}
+
+.detail-list ion-note {
+  font-size: 0.85rem;
+}
+
+.cangur-category {
+  margin-left: 6px;
+  font-weight: 500;
+  vertical-align: middle;
 }
 
 .export-panel-compact {
   border-top: 4px solid #26a69a;
   border-radius: 12px;
   margin-bottom: 20px;
-  background: #fdfdfd;
 }
 
 .export-flex-row {
@@ -909,7 +1030,7 @@ onIonViewDidEnter(async () => {
 }
 
 .selector-item {
-  --background: #f0f2f2;
+  --background: var(--ion-color-step-100);
   --border-radius: 8px;
   --min-height: 56px;
   --padding-start: 12px;
@@ -969,7 +1090,7 @@ onIonViewDidEnter(async () => {
 }
 
 .input-data-compact {
-  --background: #f0f2f2;
+  --background: var(--ion-color-step-100);
   --border-radius: 8px;
   --min-height: 56px;
   --padding-top: 0;
@@ -1063,8 +1184,8 @@ onIonViewDidEnter(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid #eee;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ion-border-color);
   gap: 12px;
 }
 
@@ -1106,12 +1227,12 @@ onIonViewDidEnter(async () => {
 
 .s-duration {
   font-weight: bold;
-  color: #333;
+  color: var(--ion-text-color);
 }
 
 .search-item {
   --border-radius: 20px;
-  --background: #fff;
+  --background: var(--ion-item-background, var(--ion-background-color));
   box-shadow: 0 2px 8px rgba(0,0,0,0.05);
   margin-bottom: 10px;
 }
@@ -1168,6 +1289,30 @@ onIonViewDidEnter(async () => {
 }
 
 @media (max-width: 768px) {
+  .user-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "avatar main actions"
+      "stats stats stats"
+      "role role role";
+    row-gap: 2px;
+    padding: 8px 10px;
+  }
+
+  .role-select {
+    width: 100%;
+    min-height: 32px;
+  }
+
+  .session-row {
+    padding: 8px 0;
+    gap: 8px;
+  }
+
+  .session-time-data {
+    width: 90px;
+  }
+
   .export-flex-row {
     flex-wrap: wrap;
   }

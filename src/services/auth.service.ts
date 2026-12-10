@@ -157,7 +157,7 @@ async function isTokenValid(): Promise<boolean> {
 
 async function fetchRolePermissions(role: string): Promise<RolePermissions> {
   try {
-    const roleDoc = await getDoc(doc(db, 'rols', role))
+    const roleDoc = await withTimeout(getDoc(doc(db, 'rols', role)), 5000, 'Timeout carregant els permisos')
     if (!roleDoc.exists()) return DEFAULT_ROLE_PERMISSIONS
 
     const data = roleDoc.data()
@@ -358,7 +358,7 @@ async function login(payload: { email: string; password: string }) {
   }
 
   try {
-    const nadonsSnap = await getDocs(collection(db, 'users', user.uid, 'nadons'))
+    const nadonsSnap = await withTimeout(getDocs(collection(db, 'users', user.uid, 'nadons')), 5000, 'Timeout carregant els nadons')
     if (!nadonsSnap.empty) {
       const nadons = nadonsSnap.docs.map(d => ({ id: d.id, name: d.data().name }))
       try { localStorage.setItem('localnadons', JSON.stringify(nadons)) } catch (e) { }
