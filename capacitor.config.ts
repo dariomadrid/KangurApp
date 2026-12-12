@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.kangurapp.app',
+  appId: 'cat.gencat.ics.kangurapp',
   appName: 'KangurApp',
   webDir: 'dist', 
   plugins: {
