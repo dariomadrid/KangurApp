@@ -1,6 +1,6 @@
 <template>
   <IonPage>
-    <IonContent fullscreen :scroll-y="false">
+    <IonContent fullscreen>
       <div class="centered-wrapper">
         <div class="centered-wrapper">
           <div class="logo-section">
@@ -17,6 +17,10 @@
             <IonButton expand="block" size="large" size-md="5" fill="outline" color="primary" router-link="/register">
               Registrar-se
             </IonButton>
+            <p class="help-links">
+              <a href="/pdf-viewer" @click.prevent="router.push('/pdf-viewer')">Guia d'ús</a>
+              <a href="/suport.html" target="_blank" rel="noopener">Suport</a>
+            </p>
           </div>
         </div>
         <div class="logo-footer">
@@ -29,6 +33,9 @@
 
 <script setup lang="ts">
 import { IonButton, IonPage, IonContent } from '@ionic/vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 </script>
 
 <style scoped>

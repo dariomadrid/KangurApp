@@ -115,7 +115,7 @@ router.beforeEach(async (to, from, next) => {
   // Protected routes (only accessible when authenticated)
   const protectedRoutes = [
     '/HomePage', '/cronometre', '/guardarCrono',
-    '/registerEntrada', '/perfil', '/admin-panel', '/config-familia', '/pdf-viewer'
+    '/registerEntrada', '/perfil', '/admin-panel', '/config-familia'
   ]
 
   if (isAuthenticated && guestOnlyRoutes.includes(to.path)) {

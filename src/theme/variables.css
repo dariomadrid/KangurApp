@@ -252,3 +252,21 @@ ion-content {
   font-size: 16px;
   color: var(--ion-color-primary);
 }
+/* Help links (guide / support / privacy) */
+.help-links,
+.privacy-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 0;
+}
+
+.help-links a,
+.privacy-link a {
+  color: var(--ion-color-primary-shade);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

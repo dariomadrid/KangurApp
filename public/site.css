@@ -1,0 +1,148 @@
+:root {
+  --teal: #24a89a;
+  --teal-d: #1b7f75;
+  --navy: #1d5e78;
+  --sky: #8ccfe6;
+  --ink: #1f2a30;
+  --muted: #5d6b72;
+  --line: #dfe9e8;
+  --tint: #eef7f6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #f6f9f9;
+  line-height: 1.6;
+  font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+}
+
+.page { max-width: 780px; margin: 0 auto; padding: 0 20px; }
+
+.cover {
+  background: linear-gradient(160deg, #fff 0%, var(--tint) 100%);
+  border-bottom: 1px solid var(--line);
+  padding: 40px 0 32px;
+}
+.cover .page { display: flex; align-items: center; gap: 24px; }
+.cover .page > div { min-width: 0; }
+.cover img.logo { width: 96px; height: 96px; flex: none; }
+.eyebrow {
+  color: var(--teal);
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+.cover h1 { font-size: 40px; line-height: 1.1; margin: 6px 0 8px; color: var(--navy); font-weight: 800; }
+.cover h1 span { color: var(--teal); }
+.lead { color: var(--muted); font-size: 18px; margin: 0; }
+
+nav.lang { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+nav.lang a, .chip {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--tint);
+  border: 1px solid #cfe7e4;
+  color: var(--teal-d);
+  font-weight: 800;
+  font-size: 14px;
+  text-decoration: none;
+}
+nav.lang a:hover, .chip:hover { background: var(--teal); color: #fff; }
+
+section.sec { padding: 40px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+section.sec:nth-of-type(even) { background: #fff; }
+section.sec:last-of-type { border-bottom: none; }
+
+h2.part { font-size: 28px; color: var(--navy); font-weight: 800; margin: 0 0 8px; line-height: 1.2; }
+.updated { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+
+h2 { font-size: 20px; color: var(--navy); font-weight: 800; margin: 28px 0 6px; display: flex; gap: 12px; align-items: center; }
+h2 .num {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+}
+h3 { font-size: 18px; color: var(--teal-d); font-weight: 800; margin: 20px 0 4px; }
+p, ul { margin: 0 0 12px; }
+ul { padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong, b { font-weight: 800; }
+em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--teal-d);
+  background: var(--tint);
+  border: 1px solid #cfe7e4;
+  border-radius: 6px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+a { color: var(--teal-d); font-weight: 700; }
+a:hover { color: var(--teal); }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(29, 94, 120, .08);
+  margin: 0 0 20px;
+}
+
+.contact { text-align: center; }
+.contact h2 { justify-content: center; margin-top: 0; font-size: 24px; }
+.btn-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 14px 28px;
+  border-radius: 14px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(36, 168, 154, .35);
+}
+.btn-mail:hover { background: var(--teal-d); color: #fff; }
+.btn-mail svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.contact .addr { font-size: 17px; margin: 8px 0 0; }
+.contact .hint { color: var(--muted); font-size: 15px; margin: 4px 0 0; }
+
+details {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 0 0 10px;
+  padding: 0 18px;
+}
+details[open] { border-color: var(--teal); }
+summary { cursor: pointer; font-weight: 800; color: var(--navy); padding: 14px 0; list-style-position: outside; }
+details p, details ul { color: var(--ink); }
+
+.tip { background: var(--tint); border-left: 4px solid var(--teal); padding: 10px 14px; border-radius: 6px; margin: 12px 0; font-size: 15px; }
+
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+footer { padding: 28px 0 40px; color: var(--muted); font-size: 13px; text-align: center; }
+footer a { color: inherit; }
+
+@media (max-width: 560px) {
+  .cover .page { flex-direction: column; text-align: center; }
+  .cover h1 { font-size: 32px; }
+  nav.lang { justify-content: center; }
+  .btn-mail { font-size: 17px; padding: 12px 20px; }
+}

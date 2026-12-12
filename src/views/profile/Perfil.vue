@@ -207,6 +207,7 @@
           </IonButton>
           <p class="ion-text-center privacy-link">
             <a href="/privacy.html" target="_blank" rel="noopener">Política de privacitat</a>
+            <a href="/suport.html" target="_blank" rel="noopener">Suport</a>
           </p>
 
           <IonAlert
