@@ -95,6 +95,7 @@
                 <li>Confirmació de la contrasenya</li>
                 <li>Prem <span class="btn">Continuar</span>.</li>
               </ol>
+              <p>Abans de continuar amb les dades del nadó, verifica el correu amb l'enllaç que rebràs. Revisa el correu brossa si no arriba. A la pantalla de verificació pots reenviar el correu i prémer <span class="btn">Ja he verificat el correu</span>.</p>
             </div>
             <div class="shots">
               <figure class="phone">
@@ -153,7 +154,7 @@
                 <li>Toca <i>Parentesc</i>, tria la relació amb el nadó (pare, mare, avi, àvia, tiet…) i prem <b>OK</b>.</li>
                 <li>Prem el botó verd de la dreta per afegir-lo a la llista.</li>
               </ol>
-              <p>Repeteix-ho per a cada cangur. Si t'has equivocat, prem la paperera per treure'l. Quan acabis, prem <span class="btn">Continuar</span>.</p>
+              <p>Repeteix-ho per a cada cangur. Si t'has equivocat, prem la paperera per treure'l. Has d'afegir almenys un cangur per poder prémer <span class="btn">Continuar</span>.</p>
             </div>
             <div class="shots">
               <figure class="phone">
@@ -223,6 +224,7 @@
             <h2>Iniciar sessió</h2>
           </div>
           <p class="intro">Si ja tens un compte, prem <span class="btn">Iniciar sessió</span> a la pantalla inicial.</p>
+          <p class="intro">Si el correu encara no està verificat, l'app et demanarà verificar-lo abans de continuar, també si el compte ja existia. Les teves dades es conservaran.</p>
           <div class="row">
             <div class="txt">
               <ol class="steps">
@@ -284,6 +286,7 @@
                 <li>
                   <span class="btn">Per saber-ne més</span>: obre un document amb més informació sobre el mètode pell amb pell.</li>
               </ol>
+              <div class="tip">Si no hi ha cap cangur, afegeix-ne un a la configuració de la família per poder iniciar una sessió.</div>
             </div>
             <div class="shots">
               <figure class="phone">
@@ -349,7 +352,7 @@
                 <li>Prem <span class="btn">Registrar</span>.</li>
               </ol>
               <div class="note">
-                <b>Atenció:</b> el botó <b>Registrar</b> no s'activa fins que has escrit un motiu i has triat un cangur, encara que el camp del motiu digui «Opcional».</div>
+                <b>Atenció:</b> el botó <b>Registrar</b> no s'activa fins que has escrit un motiu i has triat un cangur.</div>
               <p>Veuràs el missatge <b>Pell amb pell registrat</b> i tornaràs automàticament a la pantalla principal. Si prems <span class="btn">Cancel·lar</span>, la sessió no es desa.</p>
             </div>
             <div class="shots">

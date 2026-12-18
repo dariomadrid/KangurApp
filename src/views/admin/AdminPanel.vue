@@ -136,18 +136,15 @@
                 </div>
 
                 <div class="flex-item-actions">
-                  <IonButton color="success" class="btn-export-inline" :disabled="loadingDetails" @click="exportSessionsCSV"
-                    title="Descarregar CSV">
-                    <IonIcon slot="start" :icon="downloadOutline"></IonIcon>
-                    <span class="csv-btn-label">CSV</span>
+                  <IonButton fill="outline" class="btn-export-inline" :disabled="loadingDetails" @click="exportSessionsCSV"
+                    title="Descarregar CSV" aria-label="Descarregar CSV">
+                    <IonIcon slot="icon-only" :icon="downloadOutline"></IonIcon>
+                  </IonButton>
+                  <IonButton fill="outline" class="btn-export-inline" :disabled="loadingDetails" @click="shareSessionsCSV"
+                    title="Compartir CSV" aria-label="Compartir CSV">
+                    <IonIcon slot="icon-only" :icon="shareSocialOutline"></IonIcon>
                   </IonButton>
                 </div>
-              </div>
-              <div class="export-mail-row">
-                <IonButton expand="block" fill="outline" color="primary" class="btn-export-mail" :disabled="loadingDetails" @click="sendSessionsCSVByMail">
-                  <IonIcon slot="start" :icon="mailOutline"></IonIcon>
-                  Enviar CSV al meu correu
-                </IonButton>
               </div>
             </IonCardContent>
           </IonCard>
@@ -353,16 +350,16 @@ import {
   IonBadge, IonModal, IonHeader, IonToolbar, IonTitle, IonNote,
   IonButtons, IonContent, IonList, IonCheckbox, IonSearchbar, IonToast
 } from '@ionic/vue'
-import { downloadOutline, chevronForwardOutline, mailOutline, trashOutline, informationCircleOutline } from 'ionicons/icons'
+import { downloadOutline, chevronForwardOutline, shareSocialOutline, trashOutline, informationCircleOutline } from 'ionicons/icons'
 import AppLayout from '@/components/AppLayout.vue'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { db, auth } from '@/services/firebase'
-import { collection, addDoc } from 'firebase/firestore'
+import { auth } from '@/services/firebase'
 import adminService from '@/services/admin.service'
 import { formatSecondsToMMSS } from '@/utils/time'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
 
 const router = useRouter()
 const loadingUsers = ref(true)
@@ -559,6 +556,14 @@ async function exportSessionsCSV() {
   }
 
   // En web mantenim la descàrrega estàndard.
+  downloadCSVInBrowser(content, filename)
+
+  toastMessage.value = 'S\'ha iniciat la descàrrega del CSV.'
+  toastColor.value = 'success'
+  showToast.value = true
+}
+
+function downloadCSVInBrowser(content: string, filename: string) {
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -568,13 +573,14 @@ async function exportSessionsCSV() {
   link.click()
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
-
-  toastMessage.value = 'S\'ha iniciat la descàrrega del CSV.'
-  toastColor.value = 'success'
-  showToast.value = true
 }
 
-async function sendSessionsCSVByMail() {
+function isShareCancelled(error: unknown) {
+  const message = error instanceof Error ? `${error.name} ${error.message}` : String(error)
+  return /abort|cancel/i.test(message)
+}
+
+async function shareSessionsCSV() {
   const result = getCSVData()
   if (result.error) {
     toastMessage.value = result.error
@@ -583,40 +589,40 @@ async function sendSessionsCSVByMail() {
     return
   }
 
-  const receiverEmail = (auth.currentUser?.email || localStorage.getItem('email') || '').trim()
-  
-  if (!receiverEmail) {
-    toastMessage.value = 'No hem trobat el teu correu. Torna a iniciar sessió.'
-    toastColor.value = 'warning'
-    showToast.value = true
-    return
-  }
-
-  const csvContent = result.content || ''
-  const filename = result.filename || `export_kangur_${Date.now()}.csv`
+  const content = result.content!
+  const filename = result.filename!
+  const title = 'Exportació de sessions KangurApp'
 
   try {
-    await addDoc(collection(db, 'mail'), {
-      to: receiverEmail,
-      message: {
-        subject: `[NO-REPLY] - Exportació de sessions KangurApp`,
-        text: `Hola,\n\nT'adjuntem el fitxer CSV amb les teves sessions exportades.\n\nAquest és un correu automàtic, per favor no el responguis.\n\nSalutacions,\nL'equip de KangurApp.`,
-        attachments: [
-          {
-            filename: filename,
-            content: csvContent, 
-            contentType: 'text/csv; charset=utf-8'
-          }
-        ]
-      }
-    })
+    if (Capacitor.isNativePlatform()) {
+      // El fitxer temporal només cal per passar-lo al menú de compartir.
+      await Filesystem.writeFile({
+        path: filename,
+        data: content,
+        directory: Directory.Cache,
+        encoding: Encoding.UTF8
+      })
+      const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache })
+      await Share.share({ title, url: uri, dialogTitle: 'Compartir CSV' })
+      return
+    }
 
-    toastMessage.value = `CSV enviat correctament a ${receiverEmail}!`
+    const file = new File([content], filename, { type: 'text/csv' })
+    // El menú de compartir de l'escriptori és poc fiable amb fitxers; només l'usem en mòbil.
+    const isMobileBrowser = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    if (isMobileBrowser && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ title, files: [file] })
+      return
+    }
+
+    downloadCSVInBrowser(content, filename)
+    toastMessage.value = 'S\'ha iniciat la descàrrega del CSV. Des de l\'app mòbil pots compartir-lo directament.'
     toastColor.value = 'success'
     showToast.value = true
   } catch (error) {
-    console.error('Error enviant email:', error)
-    toastMessage.value = 'Error enviant el correu. Revisa la teva connexió.'
+    if (isShareCancelled(error)) return
+    console.error('Error compartint CSV:', error)
+    toastMessage.value = 'No s\'ha pogut compartir el fitxer.'
     toastColor.value = 'danger'
     showToast.value = true
   }
@@ -1085,8 +1091,8 @@ onIonViewDidEnter(async () => {
 
 .flex-item-actions {
   display: flex;
-  flex: 0.8;
-  min-width: 60px;
+  align-items: center;
+  gap: 8px;
 }
 
 .input-data-compact {
@@ -1136,26 +1142,11 @@ onIonViewDidEnter(async () => {
 
 
 .btn-export-inline {
-  --border-radius: 8px;
   --padding-start: 10px;
   --padding-end: 10px;
-  height: 100%;
-  min-height: 44px;
+  height: 44px;
   margin: 0;
-  width: 100%;
-}
-
-.csv-btn-label {
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.export-mail-row {
-  margin-top: 12px;
-}
-
-.btn-export-mail {
-  --border-radius: 8px;
+  width: 44px;
 }
 
 .session-group {
@@ -1324,14 +1315,7 @@ onIonViewDidEnter(async () => {
   }
   .flex-item-actions {
     flex: 1 1 100%;
-  }
-
-  .btn-export-inline {
-    min-height: 46px;
-  }
-
-  .csv-btn-label {
-    font-size: 0.9rem;
+    justify-content: center;
   }
 }
 </style>

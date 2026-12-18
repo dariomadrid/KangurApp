@@ -6,13 +6,16 @@ import {
   sendPasswordResetEmail,
   signOut,
   updateProfile,
-  onAuthStateChanged
+  sendEmailVerification,
+  reload,
+  getIdToken
 } from 'firebase/auth'
 import { doc, setDoc, getDoc, collection, getDocs } from 'firebase/firestore'
 
 const TOKEN_KEY = 'token'
 const TOKEN_EXPIRY_KEY = 'tokenExpiry'
 const TOKEN_EXPIRY_HOURS = 7 * 24 // 7 days
+const EXISTING_ACCOUNT_MESSAGE = 'Ja existeix un compte amb aquest correu electrònic. Inicia sessió o utilitza «He oblidat la contrasenya».'
 
 type RolePermissionsKey =
   | 'sessions_all_read'
@@ -125,35 +128,47 @@ async function isTokenValid(): Promise<boolean> {
     return false
   }
 
+  try {
+    await withTimeout(auth.authStateReady(), 5000, 'Timeout restaurant la sessió')
+  } catch (error) {
+    console.warn('No s\'ha pogut verificar la sessió de Firebase', error)
+    return false
+  }
   if (auth.currentUser) return true
-
-  // Wait for Firebase to restore the session
-  return new Promise((resolve) => {
-    let settled = false
-    const finish = (value: boolean) => {
-      if (settled) return
-      settled = true
-      resolve(value)
-    }
-
-    const timeoutId = setTimeout(() => {
-      finish(true)
-    }, 5000)
-
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      clearTimeout(timeoutId)
-      unsubscribe()
-      if (user) {
-        // Authenticated user and valid token
-        finish(true)
-      } else {
-        // No authenticated user, clear token
-        removeToken().then(() => finish(false))
-      }
-    })
-  })
+  await removeToken()
+  return false
 }
 
+async function sendVerificationEmail() {
+  const user = auth.currentUser
+  if (!user) throw new Error('Inicia sessió per verificar el correu.')
+  if (!navigator.onLine) throw new Error('Cal connexió a Internet per enviar el correu de verificació.')
+  await sendEmailVerification(user)
+}
+
+async function refreshEmailVerification(): Promise<boolean> {
+  const user = auth.currentUser
+  if (!user) throw new Error('Inicia sessió per verificar el correu.')
+  if (!navigator.onLine) throw new Error('Cal connexió a Internet per comprovar la verificació.')
+  await reload(user)
+  if (!user.emailVerified) return false
+  await getIdToken(user, true)
+  return true
+}
+
+async function getVerifiedDestination(): Promise<string> {
+  const user = auth.currentUser
+  if (!user) throw new Error('Inicia sessió per continuar.')
+  if (!user.emailVerified) return '/verify-email'
+  const profile = await getDoc(doc(db, 'users', user.uid))
+  if (!profile.exists()) throw new Error('No s\'ha trobat el perfil. Torna a la pantalla de registre per recuperar-lo.')
+  if (profile.data().eliminado === true) throw new Error('Aquest compte està eliminat. Contacta amb l\'administració.')
+  const data = profile.data()
+  const role = typeof data.rol === 'string' ? data.rol : (data.admin === true ? 'admin' : 'usuari')
+  await loadAndStoreRolePermissions(role)
+  localStorage.setItem('admin', role === 'admin' ? 'true' : 'false')
+  return profile.data().setupCompletat === false ? '/nado' : '/HomePage'
+}
 
 async function fetchRolePermissions(role: string): Promise<RolePermissions> {
   try {
@@ -193,11 +208,13 @@ async function register(payload: { name: string; email: string; password: string
       email: payload.email,
       createdAt: new Date(),
       rol: 'usuari',
-      eliminado: false
+      eliminado: false,
+      setupCompletat: false
     })
 
     localStorage.setItem('name', payload.name)
     localStorage.setItem('email', payload.email)
+    await saveToken(generateToken())
 
     return user
   } catch (error: any) {
@@ -209,36 +226,32 @@ async function register(payload: { name: string; email: string; password: string
         const existingUserDocRef = doc(db, 'users', existingUser.uid)
         const existingUserDoc = await getDoc(existingUserDocRef)
 
-        await updateProfile(existingUser, { displayName: payload.name })
-
-        if (!existingUserDoc.exists() || existingUserDoc.data().eliminado === true) {
+        if (!existingUserDoc.exists()) {
+          await updateProfile(existingUser, { displayName: payload.name })
           await setDoc(existingUserDocRef, {
             name: payload.name,
             email: existingUser.email || payload.email,
-            createdAt: existingUserDoc.exists() ? existingUserDoc.data().createdAt || new Date() : new Date(),
-            rol: existingUserDoc.exists() && typeof existingUserDoc.data().rol === 'string'
-              ? existingUserDoc.data().rol
-              : 'usuari',
-            eliminado: false
+            createdAt: new Date(),
+            rol: 'usuari',
+            eliminado: false,
+            setupCompletat: false
           }, { merge: true })
         } else {
-          throw new Error('Aquest correu ja està en ús. Inicia sessió.')
+          // El compte existent no s'ha de quedar amb la sessió oberta des de la pantalla de registre.
+          await signOut(auth)
+          throw new Error(EXISTING_ACCOUNT_MESSAGE)
         }
 
         localStorage.setItem('uid', existingUser.uid)
         localStorage.setItem('name', existingUser.displayName || payload.name)
         localStorage.setItem('email', existingUser.email || payload.email)
         localStorage.setItem('admin', 'false')
+        await saveToken(generateToken())
 
         return existingUser
       } catch (recoverError: any) {
-        if (recoverError?.code === 'auth/wrong-password' || recoverError?.code === 'auth/invalid-credential') {
-          try {
-            await sendPasswordResetEmail(auth, payload.email)
-          } catch {
-            // Ignore reset-email secondary failure and return clear primary message.
-          }
-          throw new Error('Aquest correu ja existeix. Hem enviat un correu per restablir la contrasenya.')
+        if (['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(recoverError?.code)) {
+          throw new Error(EXISTING_ACCOUNT_MESSAGE)
         }
 
         if (recoverError instanceof Error && recoverError.message) {
@@ -273,6 +286,15 @@ async function login(payload: { email: string; password: string }) {
     throw new Error('Credencials incorrectes.')
   }
   const user = userCredential.user
+  if (!user.emailVerified) {
+    await saveToken(generateToken())
+    localStorage.setItem('uid', user.uid)
+    localStorage.setItem('name', user.displayName || '')
+    localStorage.setItem('email', user.email || '')
+    clearStoredRolePermissions()
+    localStorage.setItem('admin', 'false')
+    return { expires_in: TOKEN_EXPIRY_HOURS * 60 * 60, nextRoute: '/verify-email' }
+  }
 
   const userDocRef = doc(db, 'users', user.uid)
   let userDoc = null
@@ -280,17 +302,10 @@ async function login(payload: { email: string; password: string }) {
   try {
     userDoc = await withTimeout(getDoc(userDocRef), 5000, 'Timeout carregant el perfil de l\'usuari')
   } catch (e) {
-    console.warn('Error carregant el perfil de l\'usuari, es continuarà amb una sessió mínima', e)
-    userDoc = {
-      exists: () => true,
-      data: () => ({
-        name: user.displayName || payload.email.split('@')[0],
-        email: user.email || payload.email,
-        rol: 'usuari',
-        eliminado: false,
-        admin: false
-      })
-    } as any
+    console.error('No s\'ha pogut carregar el perfil de l\'usuari', e)
+    await signOut(auth)
+    await removeToken()
+    throw new Error('No s\'ha pogut carregar el perfil. Comprova la connexió i torna-ho a intentar.')
   }
 
   if (!userDoc.exists()) {
@@ -299,7 +314,8 @@ async function login(payload: { email: string; password: string }) {
       email: user.email || payload.email,
       createdAt: new Date(),
       rol: 'usuari',
-      eliminado: false
+      eliminado: false,
+      setupCompletat: false
     })
     userDoc = await getDoc(userDocRef)
   }
@@ -371,7 +387,8 @@ async function login(payload: { email: string; password: string }) {
   }
 
   return {
-    expires_in: TOKEN_EXPIRY_HOURS * 60 * 60
+    expires_in: TOKEN_EXPIRY_HOURS * 60 * 60,
+    nextRoute: userData.setupCompletat === false ? '/nado' : '/HomePage'
   }
 }
 
@@ -419,6 +436,9 @@ export default {
   fetchRolePermissions,
   loadAndStoreRolePermissions,
   getStoredRolePermissions,
-  userHasPermission
+  userHasPermission,
+  sendVerificationEmail,
+  refreshEmailVerification,
+  getVerifiedDestination
 }
 

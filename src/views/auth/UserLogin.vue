@@ -11,9 +11,9 @@
 
           <div class="input-group">                  
             <IonLabel position="stacked" class="input-label">Correu electrònic</IonLabel>            
-            <IonInput v-model="email" type="email" placeholder="usuari@exemple.com" fill="outline" class="input-box ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>        
+            <IonInput v-model="email" type="email" placeholder="usuari@exemple.com" fill="outline" class="input-box auth-input ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>
             <IonLabel position="stacked" class="input-label">Contrasenya</IonLabel>
-            <IonInput v-model="password" type="password" placeholder="Contrasenya" fill="outline" class="input-box  ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>
+            <IonInput v-model="password" type="password" placeholder="Contrasenya" fill="outline" class="input-box auth-input ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>
           </div>
           <br>
           <IonButton expand="block" size="large" fill="solid" color="primary" @click="Login">
@@ -53,7 +53,13 @@ onIonViewWillEnter(async () => {
   const isValid = await authService.isTokenValid()
   if (isValid) {
     // Si la sessió és vàlida es va a funcionalitats directament sense haver de fer login
-    router.push('/HomePage')
+    try {
+      router.push(await authService.getVerifiedDestination())
+    } catch (failure) {
+      console.error('No s\'ha pogut carregar la sessió', failure)
+      toastMessage.value = failure instanceof Error ? failure.message : 'No s\'ha pogut carregar la sessió.'
+      showToast.value = true
+    }
     return
   }
   
@@ -73,8 +79,8 @@ const Login = async () => {
   loading.value = true
 
   try {
-    await authService.login({email: email.value,password: password.value})
-    router.push('/HomePage')
+    const result = await authService.login({email: email.value,password: password.value})
+    router.push(result.nextRoute)
   } catch (err: any) {
     console.error(err)
     // Show actual error message from service or fallback to generic message

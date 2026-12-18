@@ -23,7 +23,6 @@
                 </IonLabel>
                 <IonTextarea 
                   v-model="motiuFinal" 
-                  placeholder="Opcional..." 
                   fill="outline" 
                   :rows="3"
                   class="custom-textarea">

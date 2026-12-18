@@ -17,10 +17,13 @@
           :fill="estaActiu ? 'outline' : 'solid'"
           :color="estaActiu ? 'danger' : 'primary'"
           size="large"
-          :disabled="!estaActiu && cangurs.length === 0"
+          :disabled="!estaActiu && (loadingCangurs || cangurs.length === 0)"
           @click="toggleCronometre">
           {{ estaActiu ? 'Aturar' : 'Iniciar' }}
         </IonButton>
+        <p v-if="!loadingCangurs && !estaActiu && cangurs.length === 0" role="status">
+          Has d'afegir almenys un cangur a la configuració de la família.
+        </p>
       </div>
     </div>
 
@@ -76,6 +79,7 @@ const router = useRouter()
 const temps = ref(0)
 const estaActiu = ref(false)
 const cangurs = ref<{ id: string; name: string }[]>([])
+const loadingCangurs = ref(true)
 const showErrorToast = ref(false)
 const errorMessage = ref('')
 
@@ -171,7 +175,12 @@ const loadViewData = async () => {
 }
 
 onIonViewWillEnter(async () => {
-  await loadViewData()
+  loadingCangurs.value = true
+  try {
+    await loadViewData()
+  } finally {
+    loadingCangurs.value = false
+  }
   if (cangurs.value.length === 0 && !estaActiu.value) {
     errorMessage.value = 'Has de definir almenys un cangur a la configuració'
     showErrorToast.value = true

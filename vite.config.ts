@@ -19,7 +19,9 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: 'jsdom'
+    environment: 'jsdom',
+    // Les proves de regles s'executen amb l'emulador (`npm run test:rules`).
+    exclude: ['**/node_modules/**', 'tests/*.rules.test.mjs', 'cypress/**']
   },
   server: {
     allowedHosts: [

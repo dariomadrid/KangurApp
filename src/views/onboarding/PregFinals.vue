@@ -39,7 +39,9 @@
             </IonCardContent>
           </IonCard>
 
-          <IonButton expand="block" size="large" @click="finishRegister" class="ion-margin-top" :disabled="!isValid || loading">
+          <p v-if="!userSummary.cangurs.length" class="ion-text-center">Torna enrere i afegeix almenys un cangur per completar el registre.</p>
+          <IonText v-if="error" color="danger"><p role="alert">{{ error }}</p></IonText>
+          <IonButton expand="block" size="large" @click="finishRegister" class="ion-margin-top" :disabled="!isValid || loading || !userSummary.cangurs.length">
             <IonSpinner v-if="loading" name="crescent" />
             <span v-else>Finalitzar registre</span>
           </IonButton>
@@ -66,7 +68,8 @@
         </ul>
         <p v-else>-</p>
 
-        <IonButton expand="block" class="ion-margin-top" @click="confirmFinish" :disabled="loading">
+        <IonText v-if="error" color="danger"><p role="alert">{{ error }}</p></IonText>
+        <IonButton expand="block" class="ion-margin-top" @click="confirmFinish" :disabled="loading || !userSummary.cangurs.length">
           <IonSpinner v-if="loading" name="crescent" />
           <span v-else>Confirmar i finalitzar</span>
         </IonButton>
@@ -80,23 +83,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { 
   IonText, IonGrid, IonCol, IonRow, IonLabel, IonRadio, 
   IonRadioGroup, IonItem, IonInput, IonButton, IonCard, 
-  IonCardContent, IonContent, IonModal, IonSpinner 
+  IonCardContent, IonContent, IonModal, IonSpinner, onIonViewWillEnter
 } from '@ionic/vue'
 import AppLayout from '@/components/AppLayout.vue'
 import RegistrationProgress from '@/components/RegistrationProgress.vue'
-import { db, auth } from '@/services/firebase'
-import { doc, updateDoc } from 'firebase/firestore'
+import { auth, db } from '@/services/firebase'
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { getIdToken } from 'firebase/auth'
+import offlineService from '@/services/offline.service'
+import authService from '@/services/auth.service'
 
 const router = useRouter()
 const fetImmediat = ref<string | null>(null)
 const tempsImmediat = ref<number | null>(null)
 const loading = ref(false)
 const showSummaryModal = ref(false)
+const error = ref('')
 
 const userSummary = ref({
   name: '',
@@ -105,29 +112,35 @@ const userSummary = ref({
   cangurs: [] as any[]
 })
 
-onMounted(() => {
+onIonViewWillEnter(() => {
+  error.value = ''
   userSummary.value.name = localStorage.getItem('name') || ''
   userSummary.value.email = localStorage.getItem('email') || ''
+  userSummary.value.cangurs = []
 
   try {
     const nadonsRaw = localStorage.getItem('localnadons') || '[]'
     const cangursRaw = localStorage.getItem('localCangurs') || '[]'
     
     userSummary.value.nadons = JSON.parse(nadonsRaw)
-    userSummary.value.cangurs = JSON.parse(cangursRaw)
+    const cangurs = JSON.parse(cangursRaw)
+    userSummary.value.cangurs = Array.isArray(cangurs)
+      ? cangurs.filter(c => !c.eliminado && (c.nom || c.name))
+      : []
   } catch (e) {
     console.warn("Error al parsejar dades del localStorage", e)
   }
 })
 
 function finishRegister() {
+  if (!userSummary.value.cangurs.length) return
   showSummaryModal.value = true
 }
 
 async function confirmFinish() {
-  if (loading.value) return;
+  if (loading.value || !userSummary.value.cangurs.length) return;
   
-  await finalitzar()
+  if (!await finalitzar()) return
   showSummaryModal.value = false
   router.replace('/login')
 }
@@ -140,32 +153,40 @@ const isValid = computed(() => {
 
 const finalitzar = async () => {
   loading.value = true
+  error.value = ''
   
   const user = auth.currentUser
-  const uid = user?.uid || localStorage.getItem('uid')
-
-  if (!uid) {
-    console.error("No s'ha trobat el UID de l'usuari")
+  if (!user || !user.emailVerified || !navigator.onLine) {
+    error.value = !navigator.onLine
+      ? 'Cal connexió a Internet per finalitzar el registre.'
+      : 'Inicia sessió i verifica el correu abans de finalitzar el registre.'
+    console.warn(error.value)
     loading.value = false
-    return
+    return false
   }
 
   try {
     const dadesEnquesta = {
       pellAmbPellImmediat: fetImmediat.value,
-      tempsPellAmbPellImmediat: fetImmediat.value === 'si' ? Number(tempsImmediat.value) : 0,
-      setupCompletat: true,
-      dataRegistreFinalitzat: new Date()
+      tempsPellAmbPellImmediat: fetImmediat.value === 'si' ? Number(tempsImmediat.value) : 0
     }
 
-    const userRef = doc(db, 'users', uid)
-    await updateDoc(userRef, dadesEnquesta)
+    await getIdToken(user, true)
+    await offlineService.processQueue()
+    await updateDoc(doc(db, 'users', user.uid), {
+      ...dadesEnquesta,
+      setupCompletat: true,
+      dataRegistreFinalitzat: serverTimestamp()
+    })
+    await authService.logout()
     
     console.log("Registre finalitzat amb èxit")
+    return true
     
-  } catch (e: any) {
+  } catch (e: unknown) {
     console.error("Error guardant enquesta:", e)
-    alert("Error al finalitzar: " + e.message)
+    error.value = e instanceof Error ? e.message : 'No s\'ha pogut finalitzar el registre. Torna-ho a intentar.'
+    return false
   } finally {
     loading.value = false
   }

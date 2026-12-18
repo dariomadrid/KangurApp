@@ -54,8 +54,8 @@ export async function processQueue() {
   if (!q.length) return
 
   const user = auth.currentUser
-  if (!user) {
-    console.log('No authenticated user, cannot flush offline queue')
+  if (!user || !user.emailVerified) {
+    console.log('Verified authentication required to flush offline queue')
     return
   }
 

@@ -19,7 +19,7 @@
             <IonItem v-for="(cangur, index) in cangurs" :key="cangur.id">
               <IonIcon :icon="personOutline" slot="start" />
               <IonLabel>{{ cangur.nom }} <small>({{ cangur.parentesc }})</small></IonLabel>
-              <IonButton fill="clear" color="dark" slot="end" @click="eliminarCangur(index)">
+              <IonButton fill="clear" color="dark" slot="end" :disabled="loading" @click="eliminarCangur(index)">
                 <IonIcon :icon="trashOutline" />
               </IonButton>
             </IonItem>
@@ -42,7 +42,7 @@
                     </IonSelect>
               </IonCol>
               <IonCol size="2">
-                <IonButton class="add-button" expand="block" :disabled="!nouCangur.trim() || !nouParentesc.trim()" @click="afegirCangur">
+                <IonButton class="add-button" expand="block" :disabled="loading || !nouCangur.trim() || !nouParentesc.trim()" @click="afegirCangur">
                   <IonIcon :icon="addOutline" />
                 </IonButton>
               </IonCol>
@@ -50,7 +50,8 @@
           </IonGrid>
 
           <br>
-          <IonButton expand="block" size="large" fill="outline" @click="guardarCangurs" class="ion-margin-top" :disabled="loading">
+          <p v-if="!loading && !cangurs.length" class="ion-text-center">Afegeix almenys un cangur per continuar.</p>
+          <IonButton expand="block" size="large" fill="outline" @click="guardarCangurs" class="ion-margin-top" :disabled="loading || !cangurs.length">
             <IonSpinner v-if="loading" name="crescent"></IonSpinner>
             <span v-else>Continuar</span>
           </IonButton>
@@ -62,7 +63,7 @@
 
 <script setup lang="ts">
 import { IonGrid, IonText, IonLabel, IonCol, IonRow, IonItem, IonList, IonInput, IonButton, IonIcon, IonSpinner, onIonViewWillEnter, IonSelect, IonSelectOption } from '@ionic/vue'
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { addOutline, personOutline, trashOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
 import { db, auth } from '@/services/firebase'
@@ -77,29 +78,30 @@ const router = useRouter()
 const cangurs = ref<{ id: string; nom: string; parentesc: string; eliminado?: boolean }[]>([])
 const nouCangur = ref('')
 const error = ref('')
-const loading = ref(false)
+const loading = ref(true)
 const nouParentesc = ref('')
 
-onIonViewWillEnter(() => {
+onIonViewWillEnter(async () => {
   nouCangur.value = ''
   nouParentesc.value = ''
   cangurs.value = []
   error.value = ''
-  loading.value = false
-})
-
-// Carregar cangurs de Firestore
-onMounted(async () => {
-  const user = auth.currentUser
-  if (!user) return
+  loading.value = true
+  const uid = auth.currentUser?.uid ?? localStorage.getItem('uid')
+  if (!uid) {
+    error.value = 'No s\'ha identificat l\'usuari. Torna a iniciar sessió.'
+    loading.value = false
+    return
+  }
 
   let loadedCangurs: { id: string; nom: string; parentesc: string }[] = []
+  let useCache = !navigator.onLine
 
   if (navigator.onLine) {
     try {
-      const snapshot = await getDocs(collection(db, 'users', user.uid, 'cangurs'))
+      const snapshot = await getDocs(collection(db, 'users', uid, 'cangurs'))
       loadedCangurs = snapshot.docs
-        .filter(d => !d.data().eliminado)
+        .filter(d => !d.data().eliminado && typeof d.data().name === 'string' && d.data().name.trim())
         .map(d => ({
           id: d.id,
           nom: d.data().name,
@@ -110,14 +112,16 @@ onMounted(async () => {
       localStorage.setItem('localCangurs', JSON.stringify(loadedCangurs))
     } catch (error) {
       console.error('Error carregant cangurs de Firebase:', error)
+      useCache = true
     }
   } 
 
-  if (loadedCangurs.length === 0) {
+  if (useCache) {
     const raw = localStorage.getItem('localCangurs')
     if (raw) {
       try { 
-        loadedCangurs = JSON.parse(raw) 
+        const cached = JSON.parse(raw)
+        loadedCangurs = Array.isArray(cached) ? cached.filter(c => !c.eliminado && c.nom) : []
       } catch(e) { 
         console.warn('Error parsejant localCangurs', e) 
       }
@@ -125,6 +129,7 @@ onMounted(async () => {
   }
 
   cangurs.value = loadedCangurs
+  loading.value = false
 })
 
 // Afegir nous cangur
@@ -154,6 +159,7 @@ const afegirCangur = async () => {
   }
   nouCangur.value = ''
   nouParentesc.value = ''
+  error.value = ''
 }
 
 // Eliminar cangurs
@@ -173,10 +179,15 @@ const eliminarCangur = async (index: number) => {
   }
 
   cangurs.value.splice(index, 1)
+  localStorage.setItem('localCangurs', JSON.stringify(cangurs.value))
 }
 
 // Guardar les dades i passar a la pàgina del nadó
 const guardarCangurs = async () => {
+  if (!cangurs.value.length) {
+    error.value = 'Afegeix almenys un cangur per continuar.'
+    return
+  }
   loading.value = true
  
   const user = auth.currentUser
@@ -184,7 +195,8 @@ const guardarCangurs = async () => {
   const userIdToUse = user?.uid ?? fallbackUid ?? ''
 
   if (!userIdToUse) {
-    router.push('/HomePage')
+    loading.value = false
+    error.value = 'No s\'ha identificat l\'usuari. Torna a iniciar sessió.'
     return
   }
 

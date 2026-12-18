@@ -3,6 +3,56 @@ import * as admin from 'firebase-admin';
 
 admin.initializeApp();
 
+export const completeRegistration = functions.https.onCall(async (data: unknown, context: functions.https.CallableContext) => {
+  const reject = (code: functions.https.FunctionsErrorCode, message: string, reason: string): never => {
+    functions.logger.warn('registration_completion_rejected', { reason });
+    throw new functions.https.HttpsError(code, message);
+  };
+
+  if (!context.auth) {
+    return reject('unauthenticated', 'Inicia sessió per completar el registre.', 'unauthenticated');
+  }
+  if (context.auth.token.email_verified !== true) {
+    return reject('failed-precondition', 'Verifica el correu abans de completar el registre.', 'unverified_email');
+  }
+  const user = await admin.auth().getUser(context.auth.uid);
+  if (!user.emailVerified || user.disabled) {
+    return reject('permission-denied', 'El compte no està verificat o està desactivat.', 'inactive_identity');
+  }
+  if (typeof data !== 'object' || data === null || !('pellAmbPellImmediat' in data) || !('tempsPellAmbPellImmediat' in data)) {
+    return reject('invalid-argument', 'Completa les preguntes finals.', 'invalid_survey');
+  }
+  const answer = data.pellAmbPellImmediat;
+  const minutes = data.tempsPellAmbPellImmediat;
+  if ((answer !== 'si' && answer !== 'no') || typeof minutes !== 'number' || !Number.isFinite(minutes) ||
+      (answer === 'si' ? minutes <= 0 : minutes !== 0)) {
+    return reject('invalid-argument', 'Indica una durada vàlida.', 'invalid_survey');
+  }
+
+  const userRef = admin.firestore().doc(`users/${context.auth.uid}`);
+  await admin.firestore().runTransaction(async transaction => {
+    const profile = await transaction.get(userRef);
+    if (!profile.exists || profile.data()?.eliminado === true) {
+      return reject('permission-denied', 'No s\'ha trobat un perfil actiu.', 'inactive_profile');
+    }
+    const cangurs = await transaction.get(userRef.collection('cangurs'));
+    if (!cangurs.docs.some(cangur => {
+      const c = cangur.data();
+      return c.eliminado !== true && typeof c.name === 'string' && c.name.trim().length > 0;
+    })) {
+      return reject('failed-precondition', 'Afegeix almenys un cangur per completar el registre.', 'missing_cangur');
+    }
+    transaction.update(userRef, {
+      pellAmbPellImmediat: answer,
+      tempsPellAmbPellImmediat: minutes,
+      setupCompletat: true,
+      dataRegistreFinalitzat: admin.firestore.FieldValue.serverTimestamp()
+    });
+  });
+  functions.logger.info('registration_completion_succeeded');
+  return { success: true };
+});
+
 /**
  * Funció al núvol: quan un usuari es marca com a eliminat a Firestore,
  * també s'elimina de Firebase Authentication
@@ -43,16 +93,21 @@ export const deleteUserAuthWhenMarkedAsEliminated = functions.firestore
 /**
  * Funció al núvol: reintenta l'eliminació d'usuaris si falla la primera vegada
  */
-export const retryDeleteUserAuth = functions.https.onCall(async (data: { uid?: string }, context: functions.https.CallableContext) => {
-  // Comprova que només els admins poden cridar aquesta funció
+export const retryDeleteUserAuth = functions.https.onCall(async (data: unknown, context: functions.https.CallableContext) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', "Has d'estar autenticat");
   }
 
-  const uid = data.uid as string;
-  if (!uid) {
+  const caller = await admin.auth().getUser(context.auth.uid);
+  if (caller.disabled || caller.customClaims?.admin !== true) {
+    throw new functions.https.HttpsError('permission-denied', "Només els administradors poden reintentar l'eliminació.");
+  }
+
+  if (typeof data !== 'object' || data === null || !('uid' in data) ||
+      typeof data.uid !== 'string' || !data.uid.trim()) {
     throw new functions.https.HttpsError('invalid-argument', 'No s\'ha proporcionat el UID');
   }
+  const uid = data.uid;
 
   try {
     console.log(`🗑️ Reintentant eliminar l'usuari ${uid} de Firebase Auth...`);

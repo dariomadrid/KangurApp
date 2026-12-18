@@ -21,3 +21,6 @@ export const db = initializeFirestore(app, {
 export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence]
 });
+
+// Els correus de Firebase (verificació, contrasenya) s'envien en català.
+auth.languageCode = 'ca';

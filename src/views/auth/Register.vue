@@ -16,16 +16,16 @@
             </div>
 
             <strong><IonLabel position="stacked" class="input-label">Correu electrònic</IonLabel></strong>
-            <IonInput v-model="email" type="email" placeholder="usuari@exemple.com" fill="outline" class="input-box"/>
+            <IonInput v-model="email" type="email" placeholder="usuari@exemple.com" fill="outline" class="input-box auth-input"/>
 
             <strong><IonLabel position="stacked" class="input-label">Nom complet</IonLabel></strong>
-            <IonInput v-model="name" type="text" placeholder="Escriu el teu nom complet" fill="outline" class="input-box"/>
+            <IonInput v-model="name" type="text" placeholder="Escriu el teu nom complet" fill="outline" class="input-box auth-input"/>
 
             <strong><IonLabel position="stacked" class="input-label">Contrasenya</IonLabel></strong>
-            <IonInput v-model="password" type="password" placeholder="Contrasenya" fill="outline" class="input-box"/>
+            <IonInput v-model="password" type="password" placeholder="Contrasenya" fill="outline" class="input-box auth-input"/>
 
             <strong><IonLabel position="stacked" class="input-label">Confirma la teva contrasenya</IonLabel></strong>
-            <IonInput v-model="passwordConfirm" type="password" placeholder="Confirma la contrasenya" fill="outline" class="input-box"/>
+            <IonInput v-model="passwordConfirm" type="password" placeholder="Confirma la contrasenya" fill="outline" class="input-box auth-input"/>
             <br>
             <IonButton expand="block" size="large" fill="outline" @click="Register" class="ion-margin-top" :disabled="loading">
               <IonSpinner v-if="loading" name="crescent"></IonSpinner>
@@ -70,6 +70,7 @@ onIonViewWillEnter(() => {
     localStorage.removeItem('email')
     localStorage.removeItem('selectedNado')
     localStorage.removeItem('selectedNadoName')
+    localStorage.removeItem('localCangurs')
   } catch (e) { console.warn(e) }
 })
 
@@ -94,15 +95,12 @@ const Register = async () => {
     password: password.value
   })
 
-  console.log('Usuari creat:', user)
-
   localStorage.setItem('uid', user.uid)
   localStorage.setItem('name', user.displayName || name.value)
   localStorage.setItem('email', user.email || email.value)
   localStorage.setItem('admin', 'false')
 
-  console.log('Navegant cap a /nado...')
-  router.push('/nado')
+  router.push('/verify-email')
 } catch (err: any) {
   console.error('Error en el registre:', err)
   error.value = err.message || 'Error en el registre. Torna-ho a intentar.'

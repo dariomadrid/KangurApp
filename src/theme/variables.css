@@ -81,6 +81,33 @@ http://ionicframework.com/docs/theming/ */
   text-align: center;
 }
 
+ion-input.auth-input {
+  --padding-start: 12px;
+  --highlight-color-focused: var(--ion-color-primary);
+  --border-radius: 16px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius);
+  overflow: hidden;
+}
+
+ion-input.auth-input:focus-within,
+ion-input.auth-input.has-focus {
+  border-color: var(--ion-color-primary);
+}
+
+/* Override Ionic's invalid-input shadow reset for autofilled email fields. */
+ion-input.auth-input input.native-input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--background) inset;
+  box-shadow: 0 0 0 1000px var(--background) inset;
+  -webkit-text-fill-color: var(--color);
+  caret-color: var(--color);
+}
+
+ion-input.auth-input input.native-input:autofill {
+  box-shadow: 0 0 0 1000px var(--background) inset;
+}
+
 .logo-img {
   width: 100%;
   max-width: 180px;

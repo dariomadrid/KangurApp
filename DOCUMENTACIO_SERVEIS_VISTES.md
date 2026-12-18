@@ -10,6 +10,50 @@ Aquest document descriu l'estructura de carpetes principal i explica breument le
 
 ---
 
+## Protecció del registre i verificació del correu
+
+### Canvis locals
+
+- `retryDeleteUserAuth` exigeix que el compte autenticat estigui actiu i tingui el custom claim `admin: true` a Firebase Authentication, comprovat al servidor. Els rols de Firestore no concedeixen aquest permís. Abans d'utilitzar el reintent, un administrador autoritzat ha d'assignar aquest claim amb l'Admin SDK, preservant els altres claims existents; no es configura automàticament. La funció d'eliminació del propi compte és independent.
+- El registre crea el perfil amb `setupCompletat: false` i obre `VerifyEmail.vue` abans de les dades del nadó.
+- Tots els comptes, també els existents, han de verificar el correu per accedir a les pantalles protegides. No s'esborren ni es marquen com a sospitoses les dades existents.
+- La pantalla envia el primer correu, permet reenviar-lo amb una espera de 60 segons i comprova la verificació amb `reload()` i un ID token actualitzat. L'espera és una ajuda d'UX, no una protecció contra bots; Firebase aplica les seves quotes.
+- Si no arriba el correu, cal revisar el correu brossa, reenviar-lo o tancar sessió i iniciar-la amb el compte correcte. La recuperació de contrasenya continua disponible a Login. Un intent de registre amb un compte existent no envia automàticament correus de recuperació.
+- La verificació inicial i la finalització del registre requereixen connexió. Els usuaris ja verificats mantenen l'ús offline i la cua pendent no se sincronitza amb una identitat sense verificar.
+- La finalització del registre es fa al client amb una escriptura a `users/{uid}`, validada per les regles finals: cal ser el propietari amb correu verificat, que el perfil no estigui ja finalitzat, que només canviïn `setupCompletat`, les dues respostes de l'enquesta i `dataRegistreFinalitzat`, i que aquesta darrera sigui l'hora del servidor. Les regles no poden comprovar que existeixi un cangur; ho garanteix la interfície. El resum es manté obert si l'escriptura falla.
+- `completeRegistration` continua al repositori però no s'utilitza: Cloud Functions no es pot desplegar al pla Spark. Si es passa a Blaze, es pot recuperar la validació al servidor.
+- Les funcions es compilen amb `npm --prefix functions run build`; el desplegament apunta a `lib/index.js` amb Node.js 22.
+- Els correus de Firebase surten en català (`auth.languageCode = 'ca'`) i l'enllaç apunta a la pàgina pròpia `/auth-action` ([AuthAction.vue](src/views/auth/AuthAction.vue)), que mostra el logo i gestiona `verifyEmail`, `resetPassword` i `recoverEmail`. Per activar-ho cal, un cop publicada l'app a `https://kangur.netlify.app`: a **Authentication > Plantilles**, editar una plantilla > **Personalitza l'URL d'acció** > `https://kangur.netlify.app/auth-action` (s'aplica a totes), i comprovar que `kangur.netlify.app` és als dominis autoritzats d'Authentication. Les plantilles de Firebase no admeten HTML ni imatges: el logo només surt a la pàgina, no dins del correu. Un remitent amb domini propi exigeix controlar-ne el DNS, cosa que `netlify.app` no permet.
+
+### Pendent: investigació i configuració de producció
+
+Les regles anteriors permetien l'accés públic a `mail` i als usuaris modificar el propi rol de staff. L'usuari ha confirmat que els rols privilegiats actuals són legítims. S'han publicat les regles transitòries i s'ha comprovat que coincideixen amb `firestore.transition.rules`. `firestore.rules` conté una proposta final local que no està desplegada. No s'ha activat reCAPTCHA ni s'han desplegat els canvis de client o de funcions.
+
+Les proves de la proposta s'executen amb `npm run test:rules`, amb Java 25 o posterior al `PATH`. `firebase.rules-test.json` està destinat exclusivament a l'emulador i al projecte fictici `demo-kangur`. Les regles noves només permeten la finalització del registre amb l'escriptura descrita més amunt; els clients antics (que escriuen `setupCompletat` directament) deixaran de poder finalitzar-lo, així que cal publicar el nou client abans d'aplicar-les. El projecte de producció figura al pla Spark: no es poden desplegar funcions i no s'ha autoritzat cap canvi de facturació.
+
+`firestore.transition.rules` és una mesura temporal desplegada que manté el flux antic de registre mentre restringeix `mail` i impedeix que usuaris i gestors es concedeixin rols privilegiats. No exigeix verificació del correu ni impedeix que els clients antics escriguin la finalització del registre. Les proves de l'emulador han passat. L'enviament del CSV per correu s'ha retirat: l'extensió *Trigger Email* no s'executa al pla Spark ("billing is disabled"). L'exportació usa ara el menú de compartir del dispositiu (`@capacitor/share`) i, a l'escriptori, la descàrrega estàndard. Les regles locals ja no inclouen `mail`, de manera que queda denegat per a tots els clients. Cal publicar-les, desinstal·lar l'extensió, esborrar la col·lecció `mail` i revocar la credencial SMTP.
+
+1. **Investigar i netejar sense risc:** comparar les altes d'Authentication amb els documents `users`, les dates de creació, la verificació i els registres completats. Les altes incompletes no demostren per si soles que siguin bots. Per detectar-ne, `npm run cleanup:unverified -- --days=7` fa una simulació i no esborra res; només hi afegeix `--apply` després de revisar la llista. Cal `gcloud auth application-default login` (cap clau al repositori) i només proposa comptes sense verificar, sense registre completat, sense dades de família, sense rol especial ni claims i més antics que el llindar. No imprimeix correus ni noms. Revisar proveïdors habilitats, dominis autoritzats i quotes.
+2. **reCAPTCHA a Authentication:** la consola indica que cal actualitzar Authentication amb Identity Platform i que l'API reCAPTCHA Enterprise encara no està habilitada. La Identity Toolkit API ja està habilitada i l'Admin SDK instal·lat és compatible. Google documenta Identity Platform també al pla Spark, amb un límit de 3.000 usuaris actius diaris; les avaluacions gratuïtes de reCAPTCHA tenen una quota compartida de 10.000 al mes per organització. Cal confirmar els permisos, el compte de servei i els requisits al projecte abans d'activar res. Configurar la protecció del proveïdor email/password en `AUDIT`. El SDK JavaScript compatible incorpora la integració configurada al projecte; un checkbox només al formulari no protegeix l'API directa de signup. No activar `ENFORCE` fins a provar tots els clients, especialment els WebViews de Capacitor i les versions antigues.
+3. **Regles de Firestore:** contrastar la proposta local amb les regles reals i els clients desplegats, sense perdre els permisos administratius legítims. Cal:
+   - permetre la creació del perfil mínim propi amb el correu del token, rol d'usuari i `setupCompletat: false`;
+   - limitar les lectures/escriptures de dades de família i sessions a propietaris verificats i administradors autoritzats al servidor;
+   - comprovar `request.auth.token.email_verified == true`, no una marca escrita pel client;
+   - impedir que el client alteri el rol, els permisos o `setupCompletat` fora de l'escriptura de finalització validada per les regles;
+   - preservar i revisar les regles del flux d'eliminació existent.
+   Sense aquestes regles, un client modificat podria evitar els controls de la interfície o escriure directament la marca de finalització.
+4. **Provar les regles a l'emulador:** intents sense autenticació, sense verificació, accés a dades d'altres usuaris, escalada de rol, escriptura directa de finalització, usuari verificat propietari i administració legítima. El client mínim ha de poder crear el perfil i arribar a la verificació sense accedir a dades de família.
+5. **Desplegament gradual:** publicar primer el client nou i després les regles finals, i observar `AUDIT` abans de bloquejar si es pot activar reCAPTCHA. Avisar els usuaris existents que se'ls demanarà verificar el correu; no marcar-los com a verificats des d'Admin SDK per evitar el pas.
+6. **Monitorització:** observar altes per hora, proporció de correus verificats, registres completats, errors d'enviament i quotes, i les mètriques de reCAPTCHA. Configurar alertes de pics d'altes. No aplicar límits d'IP estrictes sense considerar xarxes hospitalàries compartides.
+7. **Matriu manual abans d'ENFORCE:** web, Android i iOS; clients antics; correu correcte/caducat, reenviament, token pendent d'actualitzar, verificació en un altre navegador, pèrdua de connexió, reinici de l'app i sincronització offline posterior. Si hi ha falsos positius, mantenir o tornar a `AUDIT` i ajustar abans de bloquejar.
+
+Referències:
+- [Protecció reCAPTCHA d'Identity Platform](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise)
+- [Quotes de Firebase Authentication](https://firebase.google.com/docs/auth/limits)
+- [Regles i autenticació de Firestore](https://firebase.google.com/docs/firestore/security/rules-conditions)
+
+---
+
 ## Serveis (src/services)
 
 ### 1. Configuració de Firebase a l'arxiu src/services/firebase.ts
@@ -35,13 +79,14 @@ Funcions amb l'autenticació de Firebase Auth:
 - Actualitza `displayName` a `name`.
 - Crea document `users/{uid}` a Firestore amb `{name, email, createdAt}`.
 - Desa nom i email a `localStorage` per accés ràpid.
+- Obre el pas de verificació de correu abans de continuar el registre.
 
 **`login({email, password})`**
 - Fa sign-in amb Firebase Auth.
 - Guarda `uid`, `displayName`, email a `localStorage` per poder utilitzar les dades de forma offline.
 - Intenta carregar llista de `nadons` (bebes) de l'usuari i la guarda a `localStorage`.
 - Si hi ha únic nadó, el marca automàticament com `selectedNado`.
-- Retorna `{expires_in: null}`.
+- Retorna `{expires_in, nextRoute}`: verificació, dades del nadó si el registre està pendent, o pantalla principal.
 
 **`me()`**
 - Llegeix usuari autenticat actual (`auth.currentUser`).
@@ -95,8 +140,8 @@ Implementa sistema de cua per encolar operacions offline i sincronitzar-les amb 
 L'aplicació segueix aquest flux:
 1. **Inici** → Pàgina inicial per entrar a Login o Register
 2. **Register** → Pàgina per regitrar-se
-3. **Cangurs** → Pàgina per guardar els cangurs (definir educadors)
-4. **Nado** → Pàgina per guardar el nadó (definir nadó)
+3. **VerifyEmail** → Verificació del correu amb reenviament i comprovació
+4. **Nado → Cangurs → PregFinals** → Dades de família i finalització del registre al servidor
 5. **Funcionalitats** → Funcionalitats (menú principal)
 6. **Cronòmetre** → Cronometre (pell amb pell) 
 7. **RegisterEntrada** → Guarda el registre d'entrada i sortida de l'unitat
@@ -132,7 +177,7 @@ L'aplicació segueix aquest flux:
 - Valida camps no buits i que les contrasenyes coincideixin.
 - Crida `authService.register()`.
 - Desa `uid`, `name`, `email` a `localStorage`.
-- Redirigeix a `/cangurs`.
+- Redirigeix a `/verify-email` i, després de verificar el correu, a `/nado`.
 
 ---
 
@@ -330,13 +375,14 @@ L'aplicació segueix aquest flux:
    - L'usuari crea compte amb email/contrasenya.
    - Es crea usuari a Firebase Auth i document Firestore.
    - Es guarda uid/name/email a localStorage.
-   - Redirigeix a Cangurs.
+   - Redirigeix a VerifyEmail i, després de verificar, a Nado.
 
 2. **Login** (Inici → Login):
    - L'usuari introdueix email/contrasenya.
    - Firebase Auth verifica credencials.
-   - Es carreguen dades a localStorage + cache de nadons.
-   - Redirigeix a Funcionalitats.
+   - Si el correu no està verificat, redirigeix a VerifyEmail sense llegir dades de família.
+   - Si està verificat, carrega les dades a localStorage i la cache de nadons.
+   - Redirigeix a Nado si el registre està pendent, o a HomePage.
 
 3. **Logout** (des de Historial):
    - Es crida `signOut(auth)`.

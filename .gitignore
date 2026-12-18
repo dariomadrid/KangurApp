@@ -27,6 +27,8 @@ npm-debug.log*
 /coverage
 /dist
 /node_modules
+/functions/lib
+/functions/node_modules
 /platforms
 /plugins
 /www

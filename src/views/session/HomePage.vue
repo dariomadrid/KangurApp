@@ -8,7 +8,7 @@
 
     <div class="centered-wrapper">
       <div class="centered-content">
-        <IonButton fill="outline" size="large" expand="block" @click="iniciar" :disabled="cangurs.length === 0" class="big-button green-button">
+        <IonButton fill="outline" size="large" expand="block" @click="iniciar" :disabled="loadingCangurs || cangurs.length === 0" class="big-button green-button">
           <div class="button-content">
             <div class="button-icon">
               <img src="/src/assets/kangur_new_petit.png" />
@@ -16,6 +16,9 @@
             <strong><IonLabel>Iniciar pell amb pell</IonLabel></strong>
           </div>
         </IonButton>
+        <p v-if="!loadingCangurs && cangurs.length === 0" class="ion-text-center" role="status">
+          Has d'afegir almenys un cangur a la configuració de la família.
+        </p>
 
         <!--<IonButton fill="outline" size="large" expand="block" @click="registre" class="big-button green-button">
           <div class="button-content">
@@ -59,6 +62,7 @@ import { collection, getDocs } from 'firebase/firestore'
 
 const router = useRouter()
 const cangurs = ref<{ id: string; name: string }[]>([])
+const loadingCangurs = ref(true)
 
 const loadCangursFromCache = (): { id: string; name: string }[] => {
   try {
@@ -86,7 +90,14 @@ const loadCangurs = async () => {
   }
 }
 
-onIonViewWillEnter(loadCangurs)
+onIonViewWillEnter(async () => {
+  loadingCangurs.value = true
+  try {
+    await loadCangurs()
+  } finally {
+    loadingCangurs.value = false
+  }
+})
 
 const iniciar = () => {
 router.push('/cronometre')

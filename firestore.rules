@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function activeProfile() {
+      return verified()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('eliminado', false) == false;
+    }
+
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('rol', 'usuari');
+    }
+
+    function staff() {
+      return activeProfile() && role() in ['admin', 'gestor'];
+    }
+
+    function admin() {
+      return activeProfile() && role() == 'admin';
+    }
+
+    function owner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    match /rols/{document=**} {
+      allow read: if signedIn();
+    }
+
+    match /users/{userId} {
+      allow read: if owner(userId) || staff();
+      allow create: if owner(userId)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'createdAt', 'rol', 'eliminado', 'setupCompletat'])
+        && request.resource.data.keys().hasAll(['name', 'email', 'createdAt', 'rol', 'eliminado', 'setupCompletat'])
+        && request.resource.data.name is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.rol == 'usuari'
+        && request.resource.data.eliminado == false
+        && request.resource.data.setupCompletat == false;
+      allow update: if (owner(userId) && activeProfile()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string)
+        || (owner(userId) && activeProfile()
+          && resource.data.get('setupCompletat', false) == false
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['setupCompletat', 'pellAmbPellImmediat', 'tempsPellAmbPellImmediat', 'dataRegistreFinalitzat'])
+          && request.resource.data.setupCompletat == true
+          && request.resource.data.dataRegistreFinalitzat == request.time
+          && ((request.resource.data.pellAmbPellImmediat == 'si'
+                && request.resource.data.tempsPellAmbPellImmediat is number
+                && request.resource.data.tempsPellAmbPellImmediat > 0)
+              || (request.resource.data.pellAmbPellImmediat == 'no'
+                && request.resource.data.tempsPellAmbPellImmediat == 0)))
+        || (admin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'eliminado', 'updatedAt'])
+          && request.resource.data.get('rol', 'usuari') in ['usuari', 'gestor', 'admin']
+          && request.resource.data.get('eliminado', false) is bool);
+
+      match /{collection}/{document=**} {
+        allow read, write: if (owner(userId) && activeProfile()) || staff();
+      }
+    }
+
+    match /marquesines/{allPaths=**} {
+      allow read: if verified();
+      allow write: if staff();
+    }
+
+    match /sessions/{allPaths=**} {
+      allow read, write: if staff();
+    }
+  }
+}

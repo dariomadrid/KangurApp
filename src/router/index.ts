@@ -5,6 +5,9 @@ import { RouteRecordRaw } from 'vue-router';
 import Login from '@/views/auth/UserLogin.vue';
 import Register from '@/views/auth/Register.vue';
 import ResetPassword from '@/views/auth/ResetPassword.vue';
+import VerifyEmail from '@/views/auth/VerifyEmail.vue';
+import AuthAction from '@/views/auth/AuthAction.vue';
+import { auth } from '@/services/firebase';
 
 // Onboarding
 import InitialPage from '@/views/onboarding/InitialPage.vue';
@@ -50,6 +53,14 @@ const routes: Array<RouteRecordRaw> = [
   {
     path: '/login',
     component: Login
+  },
+  {
+    path: '/verify-email',
+    component: VerifyEmail
+  },
+  {
+    path: '/auth-action',
+    component: AuthAction
   },
   {
     path: '/cangurs',
@@ -115,8 +126,15 @@ router.beforeEach(async (to, from, next) => {
   // Protected routes (only accessible when authenticated)
   const protectedRoutes = [
     '/HomePage', '/cronometre', '/guardarCrono',
-    '/registerEntrada', '/perfil', '/admin-panel', '/config-familia'
+    '/registerEntrada', '/perfil', '/admin-panel', '/config-familia',
+    '/nado', '/cangurs', '/preguntes-finals', '/verify-email'
   ]
+
+  if (isAuthenticated && auth.currentUser && !auth.currentUser.emailVerified &&
+      (protectedRoutes.includes(to.path) || guestOnlyRoutes.includes(to.path)) &&
+      to.path !== '/verify-email') {
+    return next('/verify-email')
+  }
 
   if (isAuthenticated && guestOnlyRoutes.includes(to.path)) {
     // Authenticated user trying to access login/register → go to app
