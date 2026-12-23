@@ -1,5 +1,5 @@
 <template>
-  <AppLayout :show-back="true" back-route="/cangurs" content-class="ion-padding">
+  <AppLayout :show-back="true" confirm-leave back-route="/cangurs" content-class="ion-padding">
     <RegistrationProgress :current-step="4" />
 
     <IonGrid>
@@ -33,7 +33,7 @@
                   type="number" 
                   placeholder="Ex: 60" 
                   fill="outline"
-                  class="input-box" 
+                  class="input-box auth-input" 
                 />
               </div>
             </IonCardContent>

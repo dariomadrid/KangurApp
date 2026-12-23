@@ -1,5 +1,5 @@
 <template>
-  <AppLayout :show-back="true" :scroll-y="false" back-route="/nado" content-class="ion-padding">
+  <AppLayout :show-back="true" confirm-leave :scroll-y="false" back-route="/nado" content-class="ion-padding">
     <RegistrationProgress :current-step="3" />
     
     <IonGrid>
@@ -26,12 +26,14 @@
           </IonList>
 
           <IonGrid class="ion-margin-top">
-            <IonRow>
+            <IonRow class="ion-align-items-end">
               <IonCol size="5">
-                <IonInput v-model="nouCangur" placeholder="Afegeix un cangur" fill="outline" class="input-box"/>
+                <strong><IonLabel class="input-label">Nom del cangur</IonLabel></strong>
+                <IonInput v-model="nouCangur" placeholder="Afegeix un cangur" fill="outline" class="input-box auth-input"/>
               </IonCol>
               <IonCol size="5">
-                    <IonSelect v-model="nouParentesc" placeholder="Parentesc" interface="alert" required>
+                    <strong><IonLabel class="input-label">Parentesc</IonLabel></strong>
+                    <IonSelect v-model="nouParentesc" placeholder="Parentesc" interface="alert" fill="outline" class="input-box auth-input" required>
                       <IonSelectOption value="pare">Pare</IonSelectOption>
                       <IonSelectOption value="mare">Mare</IonSelectOption>
                       <IonSelectOption value="avi">Avi</IonSelectOption>
@@ -237,7 +239,8 @@ const guardarCangurs = async () => {
 
 .add-button { 
   --background: #64b8af;
-  height: 100%;
+  height: 56px;
+  margin: 0;
 }
 
 </style>

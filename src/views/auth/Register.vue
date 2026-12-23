@@ -1,5 +1,5 @@
 <template>
-  <AppLayout :show-back="true" :scroll-y="false" back-route="/initialPage" content-class="ion-padding">
+  <AppLayout :show-back="true" confirm-leave :scroll-y="false" back-route="/initialPage" content-class="ion-padding">
       <RegistrationProgress :current-step="1" />
       
       <IonGrid>

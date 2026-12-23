@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-  IonButtons, IonButton, IonIcon
+  IonButtons, IonButton, IonIcon, alertController
 } from '@ionic/vue'
 import { arrowBackOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
@@ -38,12 +38,14 @@ import { useRouter } from 'vue-router'
 const props = withDefaults(defineProps<{
   showBack?: boolean
   backRoute?: string
+  confirmLeave?: boolean
   contentClass?: string
   scrollY?: boolean
   fullscreen?: boolean
 }>(), {
   showBack: false,
   backRoute: '',
+  confirmLeave: false,
   contentClass: '',
   scrollY: true,
   fullscreen: true
@@ -51,12 +53,28 @@ const props = withDefaults(defineProps<{
 
 const router = useRouter()
 
-const handleBack = () => {
+const goBack = () => {
   if (props.backRoute) {
     router.push(props.backRoute)
   } else {
     router.back()
   }
+}
+
+const handleBack = async () => {
+  if (!props.confirmLeave) {
+    goBack()
+    return
+  }
+  const alert = await alertController.create({
+    header: 'Registre sense finalitzar',
+    message: 'Si surts ara, el registre quedarà incomplet. Et recomanem no abandonar el procés sense finalitzar-lo. Vols sortir igualment?',
+    buttons: [
+      { text: 'Continuar el registre', role: 'cancel' },
+      { text: 'Sortir', role: 'confirm', handler: goBack }
+    ]
+  })
+  await alert.present()
 }
 </script>
 

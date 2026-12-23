@@ -1,5 +1,5 @@
 <template>
-  <AppLayout :show-back="true" :scroll-y="false" back-route="/register" content-class="ion-padding">
+  <AppLayout :show-back="true" confirm-leave :scroll-y="false" back-route="/register" content-class="ion-padding">
     <RegistrationProgress :current-step="2" />
 
     <IonGrid>
@@ -19,7 +19,7 @@
             <strong>
               <IonLabel class="input-label">Nom del nadó</IonLabel>
             </strong>
-            <IonInput v-model="nomNado" placeholder="Nom del nadó" fill="outline" class="input-box" />
+            <IonInput v-model="nomNado" placeholder="Nom del nadó" fill="outline" class="input-box auth-input" />
           </div>
 
           <div class="datetime-wheel-container" @click="openGestationPicker">

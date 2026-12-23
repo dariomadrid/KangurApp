@@ -81,7 +81,8 @@ http://ionicframework.com/docs/theming/ */
   text-align: center;
 }
 
-ion-input.auth-input {
+ion-input.auth-input,
+ion-select.auth-input {
   --padding-start: 12px;
   --highlight-color-focused: var(--ion-color-primary);
   --border-radius: 16px;
@@ -92,7 +93,9 @@ ion-input.auth-input {
 }
 
 ion-input.auth-input:focus-within,
-ion-input.auth-input.has-focus {
+ion-input.auth-input.has-focus,
+ion-select.auth-input:focus-within,
+ion-select.auth-input.has-focus {
   border-color: var(--ion-color-primary);
 }
 
