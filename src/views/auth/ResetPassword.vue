@@ -8,7 +8,7 @@
             </IonText>
             <strong><IonLabel position="stacked" class="input-label">Correu electrònic</IonLabel></strong>
             <IonInput v-model="email" type="email" placeholder="Introdueix el correu electrònic" fill="outline" class="input-box" />
-            <IonButton fill="outline" expand="full" size="large" shape="round" class="continuar-button" @click="sendReset">
+            <IonButton fill="outline" expand="block" size="large" class="continuar-button" @click="sendReset">
               Enviar correu de recuperació
             </IonButton>
             <IonToast :is-open="showToast" :message="toastMessage" color="primary" duration="3000" @didDismiss="showToast = false" />

@@ -152,4 +152,73 @@ describe('home start button', () => {
     expect(startButton.attributes('disabled')).toBe('true')
     wrapper.unmount()
   })
+
+  it('keeps the same footer when starting the timer', async () => {
+    getDocs
+      .mockResolvedValueOnce({ docs: [{ id: 'one', data: () => ({ name: 'Anna' }) }] })
+      .mockResolvedValueOnce({ docs: [{ data: () => ({ missatge: 'Missatge de prova' }) }] })
+    const wrapper = shallowMount(Cronometre, options)
+    await flushPromises()
+
+    const footer = wrapper.find('ion-footer-stub')
+    const startButton = wrapper.findAll('ion-button-stub').find(button => button.text() === 'Iniciar')!
+    await startButton.trigger('click')
+
+    expect(wrapper.find('ion-footer-stub').element).toBe(footer.element)
+    expect(footer.find('ion-grid-stub').classes()).toContain('guide-hidden')
+    expect(footer.text()).toContain('Missatge de prova')
+    wrapper.unmount()
+  })
+
+  it('counts elapsed time while suspended and saves the time when stopped', async () => {
+    getDocs
+      .mockResolvedValueOnce({ docs: [{ id: 'one', data: () => ({ name: 'Anna' }) }] })
+      .mockResolvedValueOnce({ docs: [{ data: () => ({ missatge: 'Missatge de prova' }) }] })
+    const wrapper = shallowMount(Cronometre, options)
+    await flushPromises()
+    const start = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start + 1)
+    const visible = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+
+    await wrapper.findAll('ion-button-stub').find(button => button.text() === 'Iniciar')!.trigger('click')
+    clock.mockReturnValue(start + 125801)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.crono-time').text()).toBe('00:02:05')
+
+    clock.mockReturnValue(start + 137401)
+    await wrapper.findAll('ion-button-stub').find(button => button.text() === 'Aturar')!.trigger('click')
+    expect(localStorage.getItem('lastCronoTemps')).toBe('137')
+    expect(push).toHaveBeenCalledWith({ path: '/guardarCrono', query: { temps: '137' } })
+
+    wrapper.unmount()
+    clock.mockRestore()
+    visible.mockRestore()
+  })
+
+  it('refreshes elapsed time on focus and starts a new session from zero', async () => {
+    getDocs
+      .mockResolvedValueOnce({ docs: [{ id: 'one', data: () => ({ name: 'Anna' }) }] })
+      .mockResolvedValueOnce({ docs: [{ data: () => ({ missatge: 'Missatge de prova' }) }] })
+    const wrapper = shallowMount(Cronometre, options)
+    await flushPromises()
+    const start = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start + 1)
+
+    await wrapper.findAll('ion-button-stub').find(button => button.text() === 'Iniciar')!.trigger('click')
+    clock.mockReturnValue(start + 10001)
+    window.dispatchEvent(new Event('focus'))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.crono-time').text()).toBe('00:00:10')
+    await wrapper.findAll('ion-button-stub').find(button => button.text() === 'Aturar')!.trigger('click')
+
+    await wrapper.findAll('ion-button-stub').find(button => button.text() === 'Iniciar')!.trigger('click')
+    clock.mockReturnValue(start + 12501)
+    window.dispatchEvent(new Event('focus'))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.crono-time').text()).toBe('00:00:02')
+
+    wrapper.unmount()
+    clock.mockRestore()
+  })
 })

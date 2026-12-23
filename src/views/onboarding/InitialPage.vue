@@ -24,7 +24,8 @@
           </div>
         </div>
         <div class="logo-footer">
-          <img src="https://icsgirona.cat/sites/default/files/logo-site/logo-ics.svg" alt="ICS Girona Logo" class="footer-logo" />
+          <img :src="logoIcsNegre" alt="Institut Català de la Salut" class="footer-logo logo-light" />
+          <img :src="logoIcsBlanc" alt="Institut Català de la Salut" class="footer-logo logo-dark" />
         </div>     
       </div>
     </IonContent>
@@ -34,6 +35,8 @@
 <script setup lang="ts">
 import { IonButton, IonPage, IonContent } from '@ionic/vue'
 import { useRouter } from 'vue-router'
+import logoIcsBlanc from '@/assets/Logo-ICS-blanc.png'
+import logoIcsNegre from '@/assets/Logo-ICS-color.png'
 
 const router = useRouter()
 </script>
@@ -60,6 +63,17 @@ const router = useRouter()
 .logo-footer img {
   height: 32px;
   width: auto;
-  opacity: 0.7;
+}
+
+.logo-dark {
+  display: none;
+}
+
+:global(.ion-palette-dark .logo-footer .logo-light) {
+  display: none;
+}
+
+:global(.ion-palette-dark .logo-footer .logo-dark) {
+  display: block;
 }
 </style>

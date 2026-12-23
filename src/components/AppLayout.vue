@@ -19,7 +19,7 @@
       </IonToolbar>
     </IonHeader>
 
-    <IonContent :class="contentClass" fullscreen :scroll-y="scrollY">
+    <IonContent :class="contentClass" :fullscreen="fullscreen" :scroll-y="scrollY">
       <slot />
     </IonContent>
 
@@ -40,11 +40,13 @@ const props = withDefaults(defineProps<{
   backRoute?: string
   contentClass?: string
   scrollY?: boolean
+  fullscreen?: boolean
 }>(), {
   showBack: false,
   backRoute: '',
   contentClass: '',
-  scrollY: true
+  scrollY: true,
+  fullscreen: true
 })
 
 const router = useRouter()

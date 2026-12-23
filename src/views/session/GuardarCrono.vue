@@ -64,15 +64,14 @@
       </div>
 
       <IonLoading :is-open="loadingCangurs" message="Carregant cangurs..." />
-      <IonToast :is-open="estaOk" :icon="checkbox" :message="toastMessage" :duration="3000" color="primary" />
-      <IonToast :is-open="showErrorToast" :message="errorMessage" :duration="3000" color="danger" />
+      <IonToast :is-open="showErrorToast" :message="errorMessage" :duration="3000" color="danger" @didDismiss="showErrorToast = false" />
     </div>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import {IonLoading, IonGrid, IonRow, IonCol, IonIcon, IonCard, IonLabel, IonButton, IonToast, onIonViewWillEnter, IonItem, IonTextarea,IonSpinner, IonText } from '@ionic/vue'
+import {IonLoading, IonGrid, IonRow, IonCol, IonIcon, IonCard, IonLabel, IonButton, IonToast, toastController, onIonViewWillEnter, IonItem, IonTextarea,IonSpinner, IonText } from '@ionic/vue'
 import AppLayout from '@/components/AppLayout.vue'
 import { timerOutline, checkbox } from 'ionicons/icons'
 import { useRouter, useRoute } from 'vue-router'
@@ -106,8 +105,6 @@ watch(
 
 const cangurs = ref<{ id: string; name: string }[]>([])
 const cangurSeleccionat = ref<string | null>(null)
-const estaOk = ref(false)
-const toastMessage = ref('')
 const showErrorToast = ref(false)
 const errorMessage = ref('')
 const loadingSessio = ref(false)
@@ -247,6 +244,7 @@ const guardarSessio = async () => {
     return
   }
   loadingSessio.value = true
+  let successMessage: string
   try {
     const user = auth.currentUser
     const fallbackUid = localStorage.getItem('uid')
@@ -324,23 +322,37 @@ const guardarSessio = async () => {
 
     if (navigator.onLine) {
       await addDoc(collection(db, 'users', userIdToUse, 'cronometres'), payload)
-      toastMessage.value = 'Pell amb pell registrat'
+      successMessage = 'Pell amb pell registrat'
     } else {
       // Quan estem offline, guardem les dades a la cua local
       offlineService.addPending('cronometres', payload, userIdToUse)
       console.log('Guardat localment per sincronitzar quan hi hagi connexió')
-      toastMessage.value = 'Guardat localment — s’enviarà quan hi hagi connexió'
+      successMessage = 'Guardat localment — s’enviarà quan hi hagi connexió'
     }
-
-    estaOk.value = true
 
     clearCronoTemp()
     motiuFinal.value = ''
-
-    router.push('/HomePage')
   } catch (err: any) {
     console.error('Error desant el cronòmetre:', err)
     errorMessage.value = 'Error desant el cronòmetre: ' + err.message
+    showErrorToast.value = true
+    loadingSessio.value = false
+    return
+  }
+
+  try {
+    await router.push('/HomePage')
+    const toast = await toastController.create({
+      message: successMessage,
+      icon: checkbox,
+      duration: 3000,
+      color: 'primary',
+      position: 'bottom'
+    })
+    await toast.present()
+  } catch (err) {
+    console.error('Sessió desada, però no s’ha pogut mostrar la confirmació:', err)
+    errorMessage.value = 'Sessió desada, però no s’ha pogut mostrar la confirmació.'
     showErrorToast.value = true
   } finally {
     loadingSessio.value = false

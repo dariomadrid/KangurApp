@@ -1,5 +1,5 @@
 <template>
-  <AppLayout :show-back="true" back-route="/HomePage" :scroll-y="true">
+  <AppLayout :show-back="true" back-route="/HomePage" :scroll-y="false" :fullscreen="false">
     <div class="centered-wrapper">
       <h2 class="titol">Iniciar pell amb pell</h2>
       <div class="ion-text-center">
@@ -28,32 +28,29 @@
     </div>
 
     <template #footer>
-      <IonFooter class="footer marquesina-footer" v-show="estaActiu">
+      <IonFooter class="footer guide-footer">
         <IonToolbar>
-          <div class="marquesina-slot">
-            <transition name="slide" mode="out-in" @enter="fitText">
-              <IonCard class="marquesina-card" :key="messageKey">
-                <IonCardContent class="marquesina-content">
-                  <strong class="marquesina-text">{{ currentMessage }}</strong>
-                </IonCardContent>
-              </IonCard>
-            </transition>
+          <div class="footer-content">
+            <IonGrid :class="{ 'guide-hidden': estaActiu }" :aria-hidden="estaActiu">
+              <IonRow class="ion-justify-content-center">
+                <IonCol size="auto">
+                  <IonButton fill="outline" class="footer-button" @click="openUserGuide">
+                    <IonLabel>Per saber-ne més</IonLabel>
+                    <IonIcon :icon="documentTextOutline" size="large" slot="end"/>
+                  </IonButton>
+                </IonCol>
+              </IonRow>
+            </IonGrid>
+            <div v-if="estaActiu" ref="marquesinaSlot" class="marquesina-slot">
+              <transition name="slide" mode="out-in" @enter="fitText">
+                <IonCard class="marquesina-card" :key="messageKey">
+                  <IonCardContent class="marquesina-content">
+                    <strong class="marquesina-text">{{ currentMessage }}</strong>
+                  </IonCardContent>
+                </IonCard>
+              </transition>
+            </div>
           </div>
-        </IonToolbar>
-      </IonFooter>
-
-      <IonFooter class="footer" v-show="!estaActiu">
-        <IonToolbar>
-          <IonGrid>
-            <IonRow class="ion-justify-content-center">
-              <IonCol size="auto">
-                <IonButton fill="outline" class="footer-button" @click="openUserGuide">
-                  <IonLabel>Per saber-ne més</IonLabel>
-                  <IonIcon :icon="documentTextOutline" size="large" slot="end"/>
-                </IonButton>
-              </IonCol>
-            </IonRow>
-          </IonGrid>
         </IonToolbar>
       </IonFooter>
 
@@ -82,9 +79,11 @@ const cangurs = ref<{ id: string; name: string }[]>([])
 const loadingCangurs = ref(true)
 const showErrorToast = ref(false)
 const errorMessage = ref('')
+const marquesinaSlot = ref<HTMLElement | null>(null)
 
 let cronoInterval: ReturnType<typeof setInterval> | null = null
 let messageInterval: ReturnType<typeof setInterval> | null = null
+let cronoStartedAt: number | null = null
 
 const messages = ref<string[]>([])
 
@@ -93,11 +92,11 @@ const currentMessage = ref('')
 const messageKey = ref(`msg-${messageIndex.value}`)
 
 // The marquee box has a fixed size, so the font is shrunk until the message fits inside it
-const MAX_FONT_PX = 22
+const MAX_FONT_PX = 18
 const MIN_FONT_PX = 10
 
 function fitText(root?: Element | null) {
-  const card = root || document.querySelector('.marquesina-card')
+  const card = root || marquesinaSlot.value?.querySelector('.marquesina-card')
   const box = card?.querySelector<HTMLElement>('.marquesina-content')
   const text = card?.querySelector<HTMLElement>('.marquesina-text')
   if (!box || !text || box.clientHeight === 0) return
@@ -123,7 +122,14 @@ watch(currentMessage, async () => {
 })
 
 const onResize = () => fitText()
-onMounted(() => window.addEventListener('resize', onResize))
+const onVisibilityChange = () => {
+  if (!document.hidden) updateCrono()
+}
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  window.addEventListener('focus', updateCrono)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
 
 const loadCangursFromCache = (): { id: string; name: string }[] => {
   const raw = localStorage.getItem('localCangurs')
@@ -194,8 +200,9 @@ const openUserGuide = () => {
 function startCrono() {
   if(messages.value.length === 0) return
 
+  cronoStartedAt = Date.now() - temps.value * 1000
   estaActiu.value = true
-  cronoInterval = setInterval(() => { temps.value += 1 }, 1000)
+  cronoInterval = setInterval(updateCrono, 1000)
 
   messageIndex.value = 0
   currentMessage.value = messages.value[0]
@@ -208,7 +215,15 @@ function startCrono() {
   }, 8000)
 }
 
+function updateCrono() {
+  if (cronoStartedAt !== null) {
+    temps.value = Math.max(0, Math.floor((Date.now() - cronoStartedAt) / 1000))
+  }
+}
+
 function stopCrono() {
+  updateCrono()
+  cronoStartedAt = null
   estaActiu.value = false
   if (cronoInterval) clearInterval(cronoInterval)
   if (messageInterval) clearInterval(messageInterval)
@@ -243,14 +258,16 @@ const formatTime = (totalSeconds: number): string => {
 onUnmounted(() => {
   stopCrono()
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('focus', updateCrono)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
 
 <style scoped>
 
 .crono-img {
-  max-width: 220px;
-  width: 100%;
+  width: min(220px, max(0px, calc(100vh - 432px)));
+  max-width: 100%;
 }
 
 .crono-time {
@@ -266,28 +283,45 @@ onUnmounted(() => {
 }
 
 .centered-wrapper {
-  /* Keeps the button clear of the fixed-height marquee footer (--marquesina-height) */
-  --marquesina-height: 120px;
-  padding-bottom: calc(var(--marquesina-height) + 48px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  padding: 16px;
+  gap: 12px;
 }
 
-.marquesina-footer {
-  --marquesina-height: 120px;
-  height: calc(var(--marquesina-height) + env(safe-area-inset-bottom));
-  overflow: hidden;
+.centered-wrapper .titol {
+  margin: 0;
 }
 
-.marquesina-footer ion-toolbar {
-  --min-height: var(--marquesina-height);
-  --padding-top: 0;
-  --padding-bottom: 0;
-  --padding-start: 0;
-  --padding-end: 0;
+.guide-footer .footer-button {
+  font-size: 12px;
+}
+
+@media (max-height: 700px) {
+  .centered-wrapper {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .crono-time {
+    font-size: 2.2rem;
+  }
+
+  .crono-btn-row p {
+    margin: 0;
+  }
+}
+
+.footer-content {
+  position: relative;
+}
+
+.guide-hidden {
+  visibility: hidden;
 }
 
 .marquesina-slot {
-  --marquesina-height: 120px;
-  height: var(--marquesina-height);
+  position: absolute;
+  inset: 0;
   box-sizing: border-box;
   padding: 8px 12px;
   display: flex;
@@ -319,7 +353,7 @@ onUnmounted(() => {
 .marquesina-text {
   display: block;
   width: 100%;
-  font-size: 22px;
+  font-size: 18px;
   line-height: 1.25;
   text-align: center;
   overflow-wrap: anywhere;

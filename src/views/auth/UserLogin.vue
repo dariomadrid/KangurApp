@@ -13,7 +13,24 @@
             <IonLabel position="stacked" class="input-label">Correu electrònic</IonLabel>            
             <IonInput v-model="email" type="email" placeholder="usuari@exemple.com" fill="outline" class="input-box auth-input ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>
             <IonLabel position="stacked" class="input-label">Contrasenya</IonLabel>
-            <IonInput v-model="password" type="password" placeholder="Contrasenya" fill="outline" class="input-box auth-input ion-margin-top ion-margin-bottom" @keyup.enter="Login"/>
+            <IonInput v-model="password" :type="showPassword ? 'text' : 'password'" aria-label="Contrasenya" placeholder="Contrasenya" fill="outline" class="input-box auth-input ion-margin-top ion-margin-bottom" @keyup.enter="Login">
+              <button
+                slot="end"
+                type="button"
+                class="password-reveal"
+                aria-label="Mantén premut per mostrar la contrasenya"
+                @pointerdown="onRevealPointerDown"
+                @pointerup="hidePassword"
+                @pointercancel="hidePassword"
+                @lostpointercapture="hidePassword"
+                @keydown="onRevealKeyDown"
+                @keyup="onRevealKeyUp"
+                @blur="hidePassword"
+                @contextmenu.prevent
+              >
+                <IonIcon :icon="eyeOutline" aria-hidden="true" />
+              </button>
+            </IonInput>
           </div>
           <br>
           <IonButton expand="block" size="large" fill="solid" color="primary" @click="Login">
@@ -33,8 +50,9 @@
 </template>
 
 <script setup lang="ts">
-import {IonLabel, IonInput, IonButton, IonLoading, IonToast, onIonViewWillEnter} from '@ionic/vue';
-import { ref } from 'vue'
+import {IonLabel, IonInput, IonButton, IonIcon, IonLoading, IonToast, onIonViewWillEnter, onIonViewWillLeave} from '@ionic/vue';
+import { ref, onMounted, onUnmounted } from 'vue'
+import { eyeOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
 import authService from '@/services/auth.service'
 import AppLayout from '@/components/AppLayout.vue'
@@ -43,10 +61,54 @@ const router = useRouter();
 
 const email = ref('');
 const password = ref('');
+const showPassword = ref(false)
 const loading = ref(false);
 const error = ref('');
 const showToast = ref(false)
 const toastMessage = ref('')
+
+function hidePassword() {
+  showPassword.value = false
+}
+
+function onRevealPointerDown(event: PointerEvent) {
+  if (event.button !== 0) return
+  event.preventDefault()
+  if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  showPassword.value = true
+}
+
+function onRevealKeyDown(event: KeyboardEvent) {
+  if (event.key !== ' ' && event.key !== 'Enter') return
+  event.preventDefault()
+  event.stopPropagation()
+  showPassword.value = true
+}
+
+function onRevealKeyUp(event: KeyboardEvent) {
+  if (event.key !== ' ' && event.key !== 'Enter') return
+  event.preventDefault()
+  event.stopPropagation()
+  hidePassword()
+}
+
+function onVisibilityChange() {
+  if (document.hidden) hidePassword()
+}
+
+onMounted(() => {
+  window.addEventListener('blur', hidePassword)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('blur', hidePassword)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+})
+
+onIonViewWillLeave(hidePassword)
 
 onIonViewWillEnter(async () => {
   // Es comprova si hi ha una sessió vàlida
@@ -92,3 +154,18 @@ const Login = async () => {
   }
 }
 </script>
+
+<style scoped>
+.password-reveal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--ion-color-medium);
+  cursor: pointer;
+  font-size: 22px;
+}
+</style>
