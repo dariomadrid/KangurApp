@@ -23,10 +23,7 @@
             </p>
           </div>
         </div>
-        <div class="logo-footer">
-          <img :src="logoIcsNegre" alt="Institut Català de la Salut" class="footer-logo logo-light" />
-          <img :src="logoIcsBlanc" alt="Institut Català de la Salut" class="footer-logo logo-dark" />
-        </div>     
+        <IcsLogo />
       </div>
     </IonContent>
   </IonPage>
@@ -35,8 +32,7 @@
 <script setup lang="ts">
 import { IonButton, IonPage, IonContent } from '@ionic/vue'
 import { useRouter } from 'vue-router'
-import logoIcsBlanc from '@/assets/Logo-ICS-blanc.png'
-import logoIcsNegre from '@/assets/Logo-ICS-color.png'
+import IcsLogo from '@/components/IcsLogo.vue'
 
 const router = useRouter()
 </script>
@@ -53,27 +49,4 @@ const router = useRouter()
   padding: 0 16px;
 }
 
-.logo-footer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 10px 0;
-}
-
-.logo-footer img {
-  height: 32px;
-  width: auto;
-}
-
-.logo-dark {
-  display: none;
-}
-
-:global(.ion-palette-dark .logo-footer .logo-light) {
-  display: none;
-}
-
-:global(.ion-palette-dark .logo-footer .logo-dark) {
-  display: block;
-}
 </style>

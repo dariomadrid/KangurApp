@@ -1,6 +1,9 @@
 <template>
     <AppLayout :show-back="true" back-route="/HomePage">
         <template #actions>
+          <IonButton aria-label="Sobre l'aplicació" @click="router.push('/about')">
+            <IonIcon :icon="informationCircleOutline" aria-hidden="true"></IonIcon>
+          </IonButton>
           <IonButton @click="logout">
             <IonIcon :icon="logOutOutline"></IonIcon>
           </IonButton>
@@ -236,7 +239,7 @@
 <script setup lang="ts">
 import { IonButton, IonLoading, IonGrid, IonCol, IonRow, IonIcon, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonAlert, IonToast, IonModal, IonContent, onIonViewDidEnter, IonList, IonItem, IonLabel, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton } from '@ionic/vue'
 import { getThemePreference, setThemePreference, type ThemePreference } from '@/services/theme.service'
-import { chevronBack, folderOpen, barChartOutline, listOutline, arrowForwardOutline, logOutOutline, chevronForward, peopleOutline, shieldOutline, trashOutline } from 'ionicons/icons'
+import { chevronBack, folderOpen, barChartOutline, listOutline, arrowForwardOutline, logOutOutline, chevronForward, peopleOutline, shieldOutline, trashOutline, informationCircleOutline } from 'ionicons/icons'
 import AppLayout from '@/components/AppLayout.vue'
 import barChart from '@/views/charts/GrafBarres.vue'
 import barChartGrouped from '@/views/charts/GrafBarresGrouped.vue'

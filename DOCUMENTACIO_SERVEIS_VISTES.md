@@ -151,6 +151,14 @@ L'aplicació segueix aquest flux:
 
 ### Vistes detallades
 
+#### AboutPage.vue - Sobre l'aplicació
+
+Accessible des del perfil. Mostra la versió nativa instal·lada (o la versió web
+del `package.json`) i la data generada en compilar el projecte web. Aquesta data
+no és necessàriament la data d'instal·lació ni la de publicació de l'aplicació.
+
+---
+
 #### 1. HomePage.vue - Pantalla inicial
 **Propòsit:** Portada amb botons de Login/Register.
 - Mostra logo de KangurApp.

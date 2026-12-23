@@ -24,6 +24,7 @@ import RegisterEntrada from '@/views/session/RegisterEntrada.vue';
 // Profile
 import Perfil from '@/views/profile/Perfil.vue';
 import ConfiguracioFamilia from '@/views/profile/ConfiguracioFamilia.vue';
+import AboutPage from '@/views/profile/AboutPage.vue';
 
 // Admin
 import AdminPanel from '@/views/admin/AdminPanel.vue';
@@ -85,6 +86,10 @@ const routes: Array<RouteRecordRaw> = [
   {
     path: '/perfil',
     component: Perfil
+  },
+  {
+    path: '/about',
+    component: AboutPage
   }
   ,
   {
@@ -126,7 +131,7 @@ router.beforeEach(async (to, from, next) => {
   // Protected routes (only accessible when authenticated)
   const protectedRoutes = [
     '/HomePage', '/cronometre', '/guardarCrono',
-    '/registerEntrada', '/perfil', '/admin-panel', '/config-familia',
+    '/registerEntrada', '/perfil', '/about', '/admin-panel', '/config-familia',
     '/nado', '/cangurs', '/preguntes-finals', '/verify-email'
   ]
 

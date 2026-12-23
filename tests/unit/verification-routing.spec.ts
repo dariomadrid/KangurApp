@@ -19,7 +19,7 @@ beforeEach(async () => {
   await router.push('/pdf-viewer')
 })
 
-it.each(['/HomePage', '/nado', '/cangurs', '/preguntes-finals', '/login'])('redirects an existing unverified user from %s', async path => {
+it.each(['/HomePage', '/about', '/nado', '/cangurs', '/preguntes-finals', '/login'])('redirects an existing unverified user from %s', async path => {
   auth.currentUser = { uid: 'user', emailVerified: false }
   isTokenValid.mockResolvedValue(true)
   await router.push(path)
@@ -29,8 +29,12 @@ it.each(['/HomePage', '/nado', '/cangurs', '/preguntes-finals', '/login'])('redi
 it('requires sign-in for verification and permits verified users to use the app', async () => {
   await router.push('/verify-email')
   expect(router.currentRoute.value.path).toBe('/initialPage')
+  await router.push('/about')
+  expect(router.currentRoute.value.path).toBe('/initialPage')
   auth.currentUser = { uid: 'user', emailVerified: true }
   isTokenValid.mockResolvedValue(true)
   await router.push('/HomePage')
   expect(router.currentRoute.value.path).toBe('/HomePage')
+  await router.push('/about')
+  expect(router.currentRoute.value.path).toBe('/about')
 })
