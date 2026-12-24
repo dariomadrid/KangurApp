@@ -72,6 +72,11 @@ http://ionicframework.com/docs/theming/ */
   --border-width: 1px;
 }
 
+.ion-palette-dark .input-box {
+  --background: var(--ion-item-background, #1e1e1e);
+  --color: var(--ion-text-color, #ffffff);
+}
+
 .error-message {
   color: #d32f2f;
   margin-bottom: 16px;
@@ -82,7 +87,8 @@ http://ionicframework.com/docs/theming/ */
 }
 
 ion-input.auth-input,
-ion-select.auth-input {
+ion-select.auth-input,
+ion-textarea.auth-input {
   --padding-start: 12px;
   --highlight-color-focused: var(--ion-color-primary);
   --border-radius: 16px;
@@ -95,7 +101,9 @@ ion-select.auth-input {
 ion-input.auth-input:focus-within,
 ion-input.auth-input.has-focus,
 ion-select.auth-input:focus-within,
-ion-select.auth-input.has-focus {
+ion-select.auth-input.has-focus,
+ion-textarea.auth-input:focus-within,
+ion-textarea.auth-input.has-focus {
   border-color: var(--ion-color-primary);
 }
 
@@ -256,9 +264,9 @@ ion-content {
 }
 
 .footer-button {
-  --border-color: #000;
+  --border-color: var(--ion-text-color);
   --border-width: 1px;
-  --color: #000;
+  --color: var(--ion-text-color);
   --border-radius: 10px;
   text-transform: none;
   font-weight: 500;

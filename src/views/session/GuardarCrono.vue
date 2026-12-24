@@ -25,7 +25,7 @@
                   v-model="motiuFinal" 
                   fill="outline" 
                   :rows="3"
-                  class="custom-textarea">
+                  class="input-box auth-input custom-textarea">
                 </IonTextarea>
               </div>
             </IonCol>
@@ -80,6 +80,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { db, auth } from '@/services/firebase'
 import { collection, getDocs, addDoc } from 'firebase/firestore'
 import offlineService from '@/services/offline.service'
+import { formatSecondsToReadable } from '@/utils/time'
 
 const router = useRouter()
 const route = useRoute()
@@ -109,11 +110,7 @@ const showErrorToast = ref(false)
 const errorMessage = ref('')
 const loadingSessio = ref(false)
 
-const formatTime = (t: number) => {
-  const m = Math.floor((t % 3600) / 60)
-  const s = t % 60
-  return `${m} minuts ${s} segons`
-}
+const formatTime = formatSecondsToReadable
 
 const loadViewData = async () => {
   loadingCangurs.value = true
@@ -391,9 +388,6 @@ const guardarSessio = async () => {
 }
 
 .custom-textarea {
-  --background: #f9f9f9;
-  --padding-start: 10px;
-  --padding-end: 10px;
   margin-top: 5px;
   text-align: left;
   width: 100%;

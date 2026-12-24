@@ -21,6 +21,7 @@
               <a href="/pdf-viewer" @click.prevent="router.push('/pdf-viewer')">Guia d'ús</a>
               <a href="/suport.html" target="_blank" rel="noopener">Suport</a>
             </p>
+            <p v-if="version" class="app-version">Versió {{ version }}</p>
           </div>
         </div>
         <IcsLogo />
@@ -31,13 +32,35 @@
 
 <script setup lang="ts">
 import { IonButton, IonPage, IonContent } from '@ionic/vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { App } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
+import { version as webVersion } from '../../../package.json'
 import IcsLogo from '@/components/IcsLogo.vue'
 
 const router = useRouter()
+const isNative = Capacitor.isNativePlatform()
+const version = ref(isNative ? '' : webVersion)
+
+onMounted(async () => {
+  if (!isNative) return
+  try {
+    version.value = (await App.getInfo()).version
+  } catch (error) {
+    console.error('No s’ha pogut obtenir la versió de l’aplicació', error)
+  }
+})
 </script>
 
 <style scoped>
+
+.app-version {
+  text-align: center;
+  font-size: 12px;
+  color: #666;
+  margin: 8px 0 0 0;
+}
 
 .app-description {
   text-align: center;

@@ -706,7 +706,7 @@ onIonViewDidEnter(() => {
 .titolHist {
   font-weight: bold;
   font-size: 1.2rem;
-  color: #333;
+  color: var(--ion-text-color);
 }
 
 .canviar-data {
@@ -724,7 +724,7 @@ onIonViewDidEnter(() => {
   --background: transparent;
   --box-shadow: none;
   --border-color: #26a69a;
-  --color: #000;
+  --color: var(--ion-text-color);
 }
 
 .grafMode {
@@ -752,7 +752,7 @@ onIonViewDidEnter(() => {
 
 .sessio-date {
   font-size: 0.9rem;
-  color: #666;
+  color: var(--ion-color-step-600, #666);
 }
 
 .sessio-time {
@@ -765,7 +765,7 @@ onIonViewDidEnter(() => {
   align-items: center;
   gap: 8px;
   font-size: 0.95rem;
-  color: #333;
+  color: var(--ion-text-color);
 }
 
 .delete-user-modal::part(content) {
@@ -790,7 +790,7 @@ onIonViewDidEnter(() => {
 
 .modal-message {
   font-size: 0.95rem;
-  color: #555;
+  color: var(--ion-color-step-600, #555);
   margin: 0;
   line-height: 1.4;
 }
@@ -809,7 +809,7 @@ onIonViewDidEnter(() => {
 .pull-to-refresh-hint {
   text-align: center;
   font-size: 0.8rem;
-  color: #999;
+  color: var(--ion-color-medium);
   font-style: italic;
   padding: 4px 0 8px 0;
 }

@@ -7,7 +7,7 @@
               <h2 class="titol">Restablir contrasenya</h2>
             </IonText>
             <strong><IonLabel position="stacked" class="input-label">Correu electrònic</IonLabel></strong>
-            <IonInput v-model="email" type="email" placeholder="Introdueix el correu electrònic" fill="outline" class="input-box" />
+            <IonInput v-model="email" type="email" placeholder="Introdueix el correu electrònic" fill="outline" class="input-box auth-input" />
             <IonButton fill="outline" expand="block" size="large" class="continuar-button" @click="sendReset">
               Enviar correu de recuperació
             </IonButton>
@@ -66,9 +66,6 @@ const sendReset = async () => {
 }
 
 .input-box {
-    --border-color: #26a69a;
-    --highlight-color: #26a69a;
-    --border-radius: 10px;
     margin-bottom: 16px
 }
 

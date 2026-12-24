@@ -10,8 +10,8 @@
           <p v-if="message" :role="state === 'error' ? 'alert' : 'status'" :class="{ 'action-error': state === 'error' }">{{ message }}</p>
 
           <template v-if="state === 'reset'">
-            <IonInput v-model="password" type="password" placeholder="Nova contrasenya" fill="outline" class="input-box" />
-            <IonInput v-model="passwordConfirm" type="password" placeholder="Confirma la nova contrasenya" fill="outline" class="input-box" />
+            <IonInput v-model="password" type="password" placeholder="Nova contrasenya" fill="outline" class="input-box auth-input" />
+            <IonInput v-model="passwordConfirm" type="password" placeholder="Confirma la nova contrasenya" fill="outline" class="input-box auth-input" />
             <IonButton expand="block" :disabled="busy" @click="submitReset">Canviar la contrasenya</IonButton>
           </template>
 
@@ -160,9 +160,6 @@ const goNext = async () => {
 }
 
 .input-box {
-  --border-color: #26a69a;
-  --highlight-color: #26a69a;
-  --border-radius: 10px;
   margin-bottom: 16px;
 }
 

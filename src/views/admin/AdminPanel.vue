@@ -29,9 +29,7 @@
     <div v-if="currentTab === 'usuaris' && !loadingUsers" class="ion-margin-top">
       <IonRow class="ion-justify-content-center ion-margin-top">
         <IonCol size="12" size-md="6">
-          <IonItem lines="none" class="search-item">
-            <IonInput v-model="searchQuery" :debounce="300" placeholder="Cerca per nom de nadó o correu..." />
-          </IonItem>
+          <IonInput v-model="searchQuery" :debounce="300" placeholder="Cerca per nom de nadó o correu..." fill="outline" class="input-box auth-input search-input" />
         </IonCol>
       </IonRow>
 
@@ -1221,10 +1219,7 @@ onIonViewDidEnter(async () => {
   color: var(--ion-text-color);
 }
 
-.search-item {
-  --border-radius: 20px;
-  --background: var(--ion-item-background, var(--ion-background-color));
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+.search-input {
   margin-bottom: 10px;
 }
 

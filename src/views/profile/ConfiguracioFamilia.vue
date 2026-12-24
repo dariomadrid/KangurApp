@@ -35,19 +35,19 @@
             <IonCol size="12">
               <IonLabel position="stacked" class="input-label">Nom del nadó</IonLabel>
               <IonInput v-model="nadoName" placeholder="Nom" fill="outline"
-                class="ion-margin-top ion-margin-bottom" />
+                class="input-box auth-input ion-margin-top ion-margin-bottom" />
             </IonCol>
           </IonRow>
           <IonRow class="ion-justify-content-center">
             <IonCol size="6">
               <IonLabel position="stacked" class="input-label">Setmanes</IonLabel>
               <IonInput :value="setmanesName" readonly placeholder="Setmanes" fill="outline"
-                class="ion-margin-top ion-margin-bottom" @click="openGestationPicker" />
+                class="input-box auth-input ion-margin-top ion-margin-bottom" @click="openGestationPicker" />
             </IonCol>
             <IonCol size="6">
               <IonLabel position="stacked" class="input-label">Dies</IonLabel>
               <IonInput :value="diesName" readonly placeholder="Dies" fill="outline"
-                class="ion-margin-top ion-margin-bottom" @click="openGestationPicker" />
+                class="input-box auth-input ion-margin-top ion-margin-bottom" @click="openGestationPicker" />
             </IonCol>
           </IonRow>
         </IonGrid>
@@ -119,10 +119,10 @@
               <IonGrid class="ion-margin-top">
                 <IonRow>
                   <IonCol size="5">
-                    <IonInput v-model="nouCangur" placeholder="Afegeix un cangur" fill="outline" />
+                    <IonInput v-model="nouCangur" placeholder="Afegeix un cangur" fill="outline" class="input-box auth-input" />
                   </IonCol>
                   <IonCol size="5">
-                    <IonSelect v-model="nouParentesc" placeholder="Parentesc" interface="alert" required>
+                    <IonSelect v-model="nouParentesc" placeholder="Parentesc" interface="alert" fill="outline" class="input-box auth-input" required>
                       <IonSelectOption value="pare">Pare</IonSelectOption>
                       <IonSelectOption value="mare">Mare</IonSelectOption>
                       <IonSelectOption value="avi">Avi</IonSelectOption>
