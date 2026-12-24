@@ -12,7 +12,7 @@
     "test:rules": "firebase emulators:exec --config firebase.rules-test.json --only firestore --project demo-kangur \"node --test --test-concurrency=1 tests/firestore.rules.test.mjs tests/firestore.transition.rules.test.mjs\"",
     "cleanup:unverified": "node scripts/cleanup-unverified-users.mjs",
     "version:sync": "node scripts/sync-version.mjs",
-    "version": "npm run version:sync && git add android/app/build.gradle ios/App/App.xcodeproj/project.pbxproj",
+    "version": "npm run version:sync -- --bump-build && git add android/app/build.gradle ios/App/App.xcodeproj/project.pbxproj",
     "lint": "eslint ."
   },
   "dependencies": {

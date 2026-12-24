@@ -39,20 +39,21 @@ npm --prefix functions install
 | Web | `package.json` `version` | – |
 | Android | `android/app/build.gradle` → `versionName` | Yes |
 | iOS | `ios/App/App.xcodeproj/project.pbxproj` → `MARKETING_VERSION` | Yes |
-| Android build number | `android/app/build.gradle` → `versionCode` | **No – bump manually** |
-| iOS build number | `project.pbxproj` → `CURRENT_PROJECT_VERSION` | **No – bump manually** |
+| Android build number | `android/app/build.gradle` → `versionCode` | Yes – incremented by 1 on every `npm version` |
+| iOS build number | `project.pbxproj` → `CURRENT_PROJECT_VERSION` | Yes – incremented by 1 on every `npm version` |
 
-Store builds must have a build number higher than the previous upload, so `versionCode` / `CURRENT_PROJECT_VERSION` are not derived from the version.
+Store builds must have a build number higher than the previous upload. `versionCode` and `CURRENT_PROJECT_VERSION` are therefore incremented on each `npm version` (they are not derived from the version).
 
 ### Releasing a new version
 
 ```bash
-npm version 1.0.7          # or: npm version patch | minor | major
+npm version 1.0.10         # any explicit version
+npm version patch          # or: minor | major
 ```
 
-This updates `package.json` / `package-lock.json`, runs `npm run version:sync` (via the `version` lifecycle script in `package.json`, which executes [`scripts/sync-version.mjs`](scripts/sync-version.mjs)) and stages the Android and iOS files. Then bump `versionCode` and `CURRENT_PROJECT_VERSION` by hand and commit.
+This updates `package.json` / `package-lock.json`, runs `npm run version:sync -- --bump-build` (via the `version` lifecycle script in `package.json`, which executes [`scripts/sync-version.mjs`](scripts/sync-version.mjs)) and stages the Android and iOS files. The Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` are set to the same new build number automatically (highest current value + 1).
 
-If you edit `package.json` manually, run the sync yourself:
+If you edit `package.json` manually, run the sync yourself (this does **not** change the build numbers; add `-- --bump-build` to also increment them):
 
 ```bash
 npm run version:sync
@@ -89,7 +90,7 @@ npm run build && npx cap sync ios && npx cap open ios
 
 ### Android release
 
-1. Update the version (see [Versioning](#versioning)) and bump `versionCode`.
+1. Update the version with `npm version` (see [Versioning](#versioning)); `versionCode` is incremented automatically.
 2. `npm run build && npx cap sync android && npx cap open android`
 3. In Android Studio: *Build → Generate Signed Bundle / APK* (AAB for Google Play).
 
@@ -97,7 +98,7 @@ Firebase config: `android/app/google-services.json`.
 
 ### iOS release
 
-1. Update the version (see [Versioning](#versioning)) and bump `CURRENT_PROJECT_VERSION`.
+1. Update the version with `npm version` (see [Versioning](#versioning)); `CURRENT_PROJECT_VERSION` is incremented automatically.
 2. `npm run build && npx cap sync ios && npx cap open ios`
 3. In Xcode: select the *App* target → *Product → Archive* → distribute via App Store Connect.
 
